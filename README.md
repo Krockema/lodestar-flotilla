@@ -44,3 +44,11 @@ With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
     npm run test:bot # random clicking
     node tests/balance-campaign.js
     node tests/balance-finals.js
+
+## Copyright
+
+© 2026 Martin Krockert. All rights reserved. No permission is given to copy,
+change, share or sell this game or its parts.
+
+three.js (MIT) and the web fonts are loaded from their own sources and keep their
+own licences.
