@@ -31,6 +31,9 @@ connection. Progress is saved in the browser.
 
 ## Change a ship
 
+The Iskari destroyer is the exception: `cd ships && python3 i_dst.py` builds it (needs numpy).
+All others come from Sculta:
+
 With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
 
     SCULTA_DIR=/path/to/that/folder ships/build.sh f_int.s
