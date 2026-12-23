@@ -34,7 +34,6 @@ Its files under CC-BY or CC-BY-SA were left out on purpose.
 - firestorm hit.wav
 - firestorm.wav
 - fusion blast.wav
-- gatling.wav
 - heaver hyperspace hit.wav
 - heaver shard hit.wav
 - heaver.wav
@@ -70,7 +69,6 @@ Its files under CC-BY or CC-BY-SA were left out on purpose.
 - pwave.wav (aust_paul) https://freesound.org/people/aust_paul/sounds/30935/
 - quarg anti-missile.wav
 - repeater.wav
-- ribault.wav (Saugia <https://github.com/Saugia>)
 - rocket.wav
 - seeker.wav
 - sidewinder.wav (Copyright "NHMWretched") https://freesound.org/people/NHMWretched/sounds/151858/
@@ -105,7 +103,6 @@ From the npm packages `sfx-brain-kit` 1.0.1 and `@fastmotion/sfx` 0.7.0.
 - impact-deep-hard
 - impact-heavy-hard
 - impact-light-hard
-- impact-medium-firm
 - impact-medium-hard
 - mechanical-latch-heavy
 - mechanical-latch-light

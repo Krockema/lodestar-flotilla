@@ -40,9 +40,16 @@ def loop(ls,loud=-18,xf=.35):
     for l in ls: X.append(lay((l[0],l[1],{**(l[2] if len(l)>2 else {}),'fi':0,'fo':0}))[:m])
     y=sum(X);y=fl(y,'high',35);y+=fl(y,'high',1800)*.6;y=y[int(.05*SR):];n=int(xf*SR);r=np.linspace(0,1,n);b=y[:-n].copy();b[:n]=b[:n]*np.sqrt(r)+y[-n:]*np.sqrt(1-r)
     b*=10**(loud/20)/np.sqrt(np.mean(b*b));return np.tanh(b)
+# machine gun: a string of dry cracks, each a little different, over a short noisy tail and the clatter of the action
+def burst(n,gap,p,seed):
+    r=np.random.default_rng(seed);K=['anti-missile','heavy anti-missile','pug anti-missile','quarg anti-missile'];L=[];t=0
+    for i in range(n):
+        q=p*r.uniform(.94,1.06);v=r.uniform(.85,1.1)*(1.15 if i==0 else 1)
+        L+=[(K[1],v,{'t':t,'p':.72*q,'fo':.03}),(K[int(r.integers(0,4))],.55*v,{'t':t,'p':.9*q}),('torpedo hit',.6*v,{'t':t,'p':1.3*q,'l':.075,'hp':300,'fo':.06}),('impact-heavy-hard',.42*v,{'t':t,'p':1.25*q,'l':.05,'hp':110,'fo':.04}),('mechanical-switch-light',.16*v,{'t':t+gap*.5,'p':1.1*q})];t+=gap*r.uniform(.95,1.05)
+    return L+[('missile hit',.35,{'t':t-gap,'p':1.3,'l':.3,'hp':500,'fo':.28})]
 M={
- 'gat':[[('gatling',1,{'l':.24}),('impact-light-hard',.5)],[('gatling',1,{'p':1.12,'l':.22}),('impact-light-hard',.4,{'p':1.2})],[('gatling',1,{'p':.92,'l':.24}),('mechanical-switch-heavy',.4)]],
- 'shell':[[('heaver',1),('impact-medium-hard',.8)],[('ribault',1),('heavy anti-missile',.4),('impact-medium-firm',.5)],[('heaver',1,{'p':.87}),('impact-heavy-hard',.7)]],
+ 'gat':[burst(9,.062,1,11),burst(8,.066,.93,12),burst(10,.058,1.07,13),burst(9,.064,.98,14)],
+ 'shell':[[('heavy anti-missile',1.1,{'p':.62}),('thorax cannon',.8,{'l':.3,'hp':220,'fo':.24}),('mechanical-shutter-heavy',.35,{'t':.03,'hp':400})],[('anti-missile',1.1,{'p':.55}),('torpedo hit',.7,{'l':.28,'hp':260,'fo':.22}),('mechanical-switch-heavy',.4,{'t':.04})],[('heavy anti-missile',1.1,{'p':.52}),('missile hit',.7,{'l':.3,'hp':260,'fo':.24})]],
  'slug':[[('thorax cannon',1),('impact-deep-hard',.9),('missile hit',.35,{'t':.03,'hp':500})],[('ballistic',1),('impact-heavy-hard',.9),('explosion tiny',.5)],[('thorax cannon',1,{'p':.86}),('impact-deep-firm',.9),('heaver',.5)]],
  'pulse':[[('mod blaster',1),('impact-deep-firm',.45,{'l':.3})],[('heavy blaster',1,{'p':.85}),('inhibitor',.45,{'l':.35})],[('repeater',1,{'p':.8}),('impact-deep-firm',.4,{'l':.3})],[('pulse',1),('heavy blaster',.6,{'p':.75})]],
  'rkt':[[('swarm missile',1),('whoosh-fast-hard',.35,{'t':.02})],[('irate',1),('javelin',.45)],[('firestorm',1),('whoosh-medium-hard',.3)]],
@@ -78,7 +85,7 @@ M={
  'dock':[[('landing',1,{'l':2.4}),('cinematic-metal-big',.4),('mechanical-lock-heavy',.4,{'t':.3})]],
  'warp':[[('jump drive',1),('hyperdrive',.5)]],
  'alarm':[[('alarm',1,{'p':.8}),('cinematic-drum-big',.5)]]}
-UI={'gat':-18,'pd':-20,'laser':-20,'flak':-17,'shield':-18,'hit':-16.5,'bigboom':-11,'nova':-11,'flare':-11,'emp':-12,'rail':-12.5,'bighit':-13,'slug':-13.5,'trp':-13.5,'boom':-13,'dome':-13.5,'warp':-14,'tick':-26,'ok':-23,'buy':-21,'fit':-20,'order':-25,'alarm':-20,'dock':-18,'heal':-19}
+UI={'gat':-17,'shell':-15.5,'pd':-20,'laser':-20,'flak':-17,'shield':-18,'hit':-16.5,'bigboom':-11,'nova':-11,'flare':-11,'emp':-12,'rail':-12.5,'bighit':-13,'slug':-13.5,'trp':-13.5,'boom':-13,'dome':-13.5,'warp':-14,'tick':-26,'ok':-23,'buy':-21,'fit':-20,'order':-25,'alarm':-20,'dock':-18,'heal':-19}
 LP={'laser':[('disruptor~',1),('heavy laser~',.55)],'lance':[('ion torch~',1),('disruptor~',.55,{'p':.6}),('stagnation beam~',.6)],'bed':[('impulse engine~',1),('plasma huge~',.25),('ion huge~',.2)]}
 if __name__=='__main__':
     out={'s':{},'l':{}};os.makedirs('mix',exist_ok=True);R=[]
