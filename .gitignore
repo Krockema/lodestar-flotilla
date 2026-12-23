@@ -1,0 +1,4 @@
+node_modules/
+ships/out/
+tests/shots/
+tests/sim.gen.js

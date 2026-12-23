@@ -1,0 +1,16 @@
+{
+  "name": "lodestar-flotilla",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser starship strategy game",
+  "scripts": {
+    "start": "python3 -m http.server 8765",
+    "check": "bash tests/check.sh",
+    "test": "mkdir -p tests/shots && node tests/ends.js",
+    "test:bot": "mkdir -p tests/shots && node tests/bot.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0",
+    "three": "^0.128.0"
+  }
+}

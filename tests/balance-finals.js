@@ -1,0 +1,5 @@
+const fs=require('fs');const h=fs.readFileSync('index.html','utf8');const S=h.split('//#SIM')[1].split('//#ENDSIM')[0];const co='function coalition(b)'+h.split('function coalition(b)')[1].split('\n')[0];
+eval(S+co+`
+const mkf=(a,fa,l,xp)=>a.map((c,i)=>({id:'p'+i,cls:c,fa,name:c,hp:null,fit:null,up:{w:l,a:l,s:l,e:0},xp}));const n=12;
+for(const b of [17,20,23]){let w=0,sd=0,q=0;for(let i=0;i<n;i++){const A=mkf(['frg','frg','sci','cmd','art','art'],2,2,7).concat({id:'sed',cls:'sed',fa:2,name:'s',hp:null}),B=mkBattle(A,genEnemy(b,8,false,0),i%2?'sphere':'line','line');B.auto=1;let g=0;while(!B.over&&g++<3600)step(B,.1);const k=B.over=='win';w+=k;sd+=k&&!B.seedLost;q+=B.u.filter(u=>!u.side&&!u.alive&&u.cls!='ftr').length}console.log('Iskari vs blockade',b,'win',(w/n*100).toFixed(0)+'%','with seed alive',(sd/n*100).toFixed(0)+'%','lost',(q/n).toFixed(1))}
+for(const b of [19,23,27]){let w=0,q=0,e=0;for(let i=0;i<n;i++){const E=coalition(b),r=simOne(mkf(['frg','frg','sci','cmd','art','dst'],3,2,0),E,'line','line');w+=r.w;q+=r.l;e+=E.length}console.log('Foundry vs coalition',b,'win',(w/n*100).toFixed(0)+'%','lost',(q/n).toFixed(1),'foes',(e/n).toFixed(1))}`);

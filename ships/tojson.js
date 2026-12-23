@@ -1,0 +1,1 @@
+const fs=require('fs');const f=process.argv[2],b=fs.readFileSync('out/'+f+'.glb');const jl=b.readUInt32LE(12);const j=JSON.parse(b.slice(20,20+jl).toString());const o=20+jl,bl=b.readUInt32LE(o);j.buffers[0].uri='data:application/octet-stream;base64,'+b.slice(o+8,o+8+bl).toString('base64');fs.writeFileSync('../models/'+f+'.json',JSON.stringify(j))

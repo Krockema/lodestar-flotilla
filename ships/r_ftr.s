@@ -1,0 +1,8 @@
+body = revolve([(0,-9),(2,-7),(2.7,0),(1.7,7),(0,12)],segs=6) | rot(0,90,0) | scale(1,1,0.75) | mat("hull", color=CH)
+eye = box(3,1.8,0.8,at=(5,0,1.3)) | mat("glow", color=CG)
+claws = extrude2d([(-3,2),(2,8),(16,10.6),(8,13),(-4,12.6),(-10,6),(-8,2)],-0.6,0.6) | rot(-9,0,0) | mirror(y) | mat("hull2", color=C2)
+edge = extrude2d([(2,8),(16,10.6),(14,11.1),(1,9)],-0.8,0.8) | rot(-9,0,0) | mirror(y) | mat("accent", color=CA)
+spike = extrude2d([(-1,1),(-8,8),(-12,8.6),(-8,1)],-0.35,0.35) | rot(90,0,0) | mat("hull2", color=C2)
+barb = extrude2d([(-3,-1),(-9,-5),(-12,-5),(-8,-1)],-0.35,0.35) | rot(90,0,0) | mat("hull2", color=C2)
+guns = cyl(0.4,10,segs=5,axis=x,at=(7,2.6,-0.9)) | mirror(y) | mat("dark", color=CD)
+eng = cyl(1.7,3,segs=6,axis=x,at=(-9,0,0)) | mat("dark", color=CD)

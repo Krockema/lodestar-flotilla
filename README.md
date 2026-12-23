@@ -1,0 +1,46 @@
+# Lodestar Flotilla
+
+A single-player starship strategy game for the browser. Pick a side, explore the
+galaxy, run missions, fit out a small flotilla and fight in 3D.
+
+## Sides and endings
+
+| Side | Crew | How to win |
+| --- | --- | --- |
+| Concord (humans) | Hired at starbases | Break the dreadnought |
+| Iskari (living ships) | Grows over time | Bring the seed ship alive to The Cradle |
+| Foundry (machines) | Assimilated from enemies | Assimilate 50 crew, then beat the coalition |
+
+## Run it
+
+The game needs a web server, because it loads the ship models as files:
+
+    npm start        # then open http://localhost:8765
+
+It loads three.js r128 and its fonts from the web, so it needs an internet
+connection. Progress is saved in the browser.
+
+## What is where
+
+- `index.html`: the whole game (markup, styles, script)
+- `models/`: ship models the game loads (glTF as JSON)
+- `ships/`: Sculta sources for those models. Prefix `p_` Concord, `r_` Raiders,
+  `i_` Iskari, `f_` Foundry
+- `tests/`: checks and autopilot balance runs
+
+## Change a ship
+
+With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
+
+    SCULTA_DIR=/path/to/that/folder ships/build.sh f_int.s
+    cd ships && node tojson.js f_int
+
+## Tests
+
+    npm install && npx playwright install chromium
+    npm run check    # script syntax, ship slots and power
+    npm start        # in a second terminal
+    npm test         # plays all three endings
+    npm run test:bot # random clicking
+    node tests/balance-campaign.js
+    node tests/balance-finals.js

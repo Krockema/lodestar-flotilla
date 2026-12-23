@@ -1,0 +1,16 @@
+const {chromium}=require('playwright');const fs=require('fs');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:1360,height:860}});
+const errs=[];p.on('pageerror',e=>errs.push(e.message+' '+(e.stack||'').split('\n').slice(1,3).join('|')));
+await p.route('**/three.min.js',r=>r.fulfill({body:fs.readFileSync('node_modules/three/build/three.min.js'),contentType:'application/javascript'}));
+await p.route('**/GLTFLoader.js',r=>r.fulfill({body:fs.readFileSync('node_modules/three/examples/js/loaders/GLTFLoader.js'),contentType:'application/javascript'}));
+// old save
+await p.addInitScript(()=>{});
+await p.goto('http://localhost:8765/index.html');await p.waitForTimeout(900);
+await p.evaluate(()=>{const g=JSON.parse(JSON.stringify(G));g.sys.forEach(s=>{delete s.pl;delete s.star;delete s.fb});delete g.pos;g.missions=[{id:'m9',type:'courier',to:g.sys[0].links[0],from:0,hops:1,pay:99,data:0,days:9,deadline:20,title:'Old courier',desc:''}];start({G:g})});console.log('old save',await p.evaluate(()=>G.pos+' '+cur().pl.length));
+const wait=async()=>{for(let i=0;i<60;i++){if(!(await p.evaluate(()=>BUSY||!!FLY)))return;await p.waitForTimeout(100)}};
+await p.evaluate(()=>{const sm=(e,c)=>{stopRoute();window.__b=(window.__b||0)+1;const r=simOne(G.fleet,e,'line','line');if(r.w){log('win');c.onWin&&c.onWin()}else rescue()};window.__real=startBattle;startBattle=sm;closeSheet()});
+await p.evaluate(()=>{G.fleet.push(newShip('sci'));G.cr=2000;for(const s of G.sys){s.known=true;if(s.depth<4){s.visited=true;s.pl.forEach((q,i)=>{if(i%2)q.v=1})}}const l=cur().links[0];G.sel=l;renderAll()});
+await p.click('[data-a=view][data-v=orr]');await p.waitForTimeout(1800);await p.screenshot({path:'tests/shots/a.png'});
+const far=await p.evaluate(()=>{const r=G.sys.map(s=>[s.id,route(G.cur,s.id)]).filter(x=>x[1]&&x[1].path.length>=3&&x[1].path.length<=5);G.sel=r[0][0];G.fuel=99;setView('map');renderAll();return r[0][1]});console.log('route',JSON.stringify(far));await p.waitForTimeout(200);await p.screenshot({path:'tests/shots/b.png'});
+await p.click('[data-a=jump]');await p.waitForTimeout(4500);await wait();await p.waitForTimeout(300);console.log('at',await p.evaluate(()=>[G.cur,G.sel,MODE,G.fuel,G.day].join()));
+const r=await p.evaluate(async()=>{const S={};const w=ms=>new Promise(r=>setTimeout(r,ms));const n=performance.now;for(let k=0;k<170;k++){let g=0;while((BUSY||FLY)&&g++<200)await w(30);const bs=[...document.querySelectorAll('#modal:not([hidden]) [data-a]:not(:disabled),.side [data-a]:not(:disabled)')].filter(b=>!['askNew','formed','outfit','fitmod','sell'].includes(b.dataset.a));let pool=bs;const md=document.querySelector('#modal');if(!md.hidden)pool=bs.filter(b=>md.contains(b));if(Math.random()<.25&&md.hidden){const c=G.sys.filter(s=>s.known);G.sel=c[Math.floor(Math.random()*c.length)].id;renderAll();continue}if(!pool.length)continue;if(G.fuel<20)G.fuel=60;const b=pool[Math.floor(Math.random()*pool.length)];S[b.dataset.a]=(S[b.dataset.a]||0)+1;b.click()}return JSON.stringify(S)+' battles '+window.__b+' day '+G.day+' done '+G.log.slice(0,14).length});console.log(r);
+console.log('errors',errs.length,errs.slice(0,5));await b.close()})();
