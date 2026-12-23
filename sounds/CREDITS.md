@@ -110,6 +110,7 @@ From the npm packages `sfx-brain-kit` 1.0.1 and `@fastmotion/sfx` 0.7.0.
 - mechanical-lock-light
 - mechanical-ratchet-heavy
 - mechanical-shutter-light
+- mechanical-shutter-heavy
 - mechanical-slider-heavy
 - mechanical-switch-heavy
 - mechanical-switch-light
