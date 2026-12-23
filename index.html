@@ -823,17 +823,17 @@ function frame(ts){if(!BT||BT.done)return;const dt=Math.min(.05,(ts-(BT.last||ts
  if(B.over){BT.wrap=(BT.wrap||0)+dt;if(BT.wrap>2.2||!R3){BT.done=true;finishBattle();return}BT.fdt=dt}
  requestAnimationFrame(frame)}
 /* 3D view (three.js). Sim x,y,z maps to scene X=x-500, Z=y-280, Y=z. Falls back to a flat view without WebGL. */
-/* ===== Sound. Everything is synthesised with Web Audio: no files. Weapons are short recipes (tone sweep, filtered noise, ring), placed left/right and near/far by where they happen on screen. ===== */
+/* ===== Sound. Effects are layered from public-domain recordings (sounds/pack.json, see CREDITS); music is synthesised. If the pack cannot load, the old synthesised effects step in. Weapons are short recipes (tone sweep, filtered noise, ring), placed left/right and near/far by where they happen on screen. ===== */
 const SND=(()=>{let C=null,out,sfx,ui,mus,rev,rv2,mo,nz,on=1,mon=1,vol=.7,live=0,last={},lp={},mt=null,mode='map',beat=0,nextT=0;
  try{const s=JSON.parse(localStorage.getItem('lodestar-sound')||'{}');if(s.on!=null)on=s.on;if(s.mon!=null)mon=s.mon;if(s.vol!=null)vol=s.vol}catch(e){}
  const keep=()=>{try{localStorage.setItem('lodestar-sound',JSON.stringify({on,mon,vol}))}catch(e){}};
  const rnd=(a,b)=>a+Math.random()*(b-a);
  function build(ctx){C=ctx;out=C.createGain();const cp=C.createDynamicsCompressor();cp.threshold.value=-16;cp.ratio.value=5;cp.attack.value=.004;cp.release.value=.22;out.connect(cp);cp.connect(C.destination);
-  sfx=C.createGain();ui=C.createGain();mus=C.createGain();sfx.gain.value=.62;ui.gain.value=.5;mus.gain.value=0;const lim=C.createDynamicsCompressor();lim.threshold.value=-14;lim.ratio.value=7;lim.attack.value=.002;lim.release.value=.16;sfx.connect(lim);lim.connect(out);ui.connect(out);mo=C.createGain();const mc=C.createDynamicsCompressor();mc.threshold.value=-16;mc.ratio.value=5;mc.attack.value=.004;mc.release.value=.22;mo.connect(mc);mc.connect(C.destination);mus.connect(mo);
+  sfx=C.createGain();ui=C.createGain();mus=C.createGain();sfx.gain.value=.95;ui.gain.value=.5;mus.gain.value=0;const lim=C.createDynamicsCompressor();lim.threshold.value=-14;lim.ratio.value=7;lim.attack.value=.002;lim.release.value=.16;sfx.connect(lim);lim.connect(out);ui.connect(out);mo=C.createGain();const mc=C.createDynamicsCompressor();mc.threshold.value=-16;mc.ratio.value=5;mc.attack.value=.004;mc.release.value=.22;mo.connect(mc);mc.connect(C.destination);mus.connect(mo);
   const n=C.sampleRate*2;nz=C.createBuffer(1,n,C.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
   const L=Math.floor(C.sampleRate*2.6),ir=C.createBuffer(2,L,C.sampleRate);for(let c=0;c<2;c++){const q=ir.getChannelData(c);let lpv=0;for(let i=0;i<L;i++){const t=i/L;lpv+=((Math.random()*2-1)-lpv)*(.5-.42*t);q[i]=lpv*Math.pow(1-t,2.6)}}
   rev=C.createConvolver();rev.buffer=ir;const rg=C.createGain();rg.gain.value=.55;rev.connect(rg);rg.connect(mo);
-  rv2=C.createConvolver();rv2.buffer=ir;const dk=C.createBiquadFilter(),r2=C.createGain();dk.type='lowpass';dk.frequency.value=1100;r2.gain.value=.7;rv2.connect(dk);dk.connect(r2);r2.connect(sfx);cook(C.sampleRate);apply()}
+  rv2=C.createConvolver();rv2.buffer=ir;const dk=C.createBiquadFilter(),r2=C.createGain();dk.type='lowpass';dk.frequency.value=1100;r2.gain.value=.7;rv2.connect(dk);dk.connect(r2);r2.connect(sfx);load(C.sampleRate);apply()}
  function apply(){if(!C)return;for(const g of [out,mo])g.gain.setTargetAtTime(on?vol*vol*1.5:0,C.currentTime,.03);mus.gain.setTargetAtTime(mon?.34:0,C.currentTime,.4)}
  function wake(){if(!C){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;try{build(new A())}catch(e){C=null;return}}if(C.state=='suspended'&&on)C.resume().catch(()=>{});if(!mt&&C)mt=setInterval(tick,120)}
  /* one voice: g level, p pan, w reverb send, l low-pass by distance */
@@ -859,7 +859,7 @@ const SND=(()=>{let C=null,out,sfx,ui,mus,rev,rv2,mo,nz,on=1,mon=1,vol=.7,live=0
    deb(n,t0,t1,f,v){for(let i=0;i<n;i++)K.n('bandpass',f*r(.5,1.8),f*.5,r(1,4),.001,r(.015,.07),v*r(.3,1),r(t0,t1),1)}};return K};
  /* name: [length, least gap, reverb, level, takes, drive, recipe] */
  const Q={
-  gat:[.22,.055,.1,.75,4,3,k=>{k.n('lowpass',2300,350,.7,.001,.05,1);k.sub(120,55,.001,.06,.8);k.n('highpass',3500,3000,.7,.001,.012,.35)}],
+  gat:[.22,.085,.1,.75,4,3,k=>{k.n('lowpass',2300,350,.7,.001,.05,1);k.sub(120,55,.001,.06,.8);k.n('highpass',3500,3000,.7,.001,.012,.35)}],
   shell:[.7,.06,.3,.85,4,3,k=>{k.n('lowpass',2600,160,.8,.001,.16,1.1);k.sub(105,38,.001,.22,1.2);k.n('highpass',3000,2000,.7,.001,.02,.5);k.met(190,.12,.35,.01)}],
   slug:[1.7,.1,.55,1,4,5,k=>{k.n('lowpass',3400,90,.8,.001,.38,1.3);k.sub(82,25,.002,.7,1.6);k.n('highpass',2600,1200,.7,.001,.03,.7);k.met(96,.35,.45,.015);k.n('lowpass',420,70,.7,.03,.9,.6,.05)}],
   pulse:[.8,.07,.3,.75,4,4,k=>{k.n('bandpass',1500,260,1.1,.002,.13,1);k.grl(150,58,60,900,.003,.2,.7);k.sub(90,36,.002,.26,1);k.arc(2100,2,95,.004,.16,.4)}],
@@ -871,7 +871,7 @@ const SND=(()=>{let C=null,out,sfx,ui,mus,rev,rv2,mo,nz,on=1,mon=1,vol=.7,live=0
   laser:[.8,.13,.25,.5,3,4,k=>{k.arc(1500,1.4,100,.006,.3,.9);k.grl(94,88,30,700,.01,.35,.7);k.n('bandpass',3200,2100,1.2,.003,.09,.5)}],
   lance:[2.6,.3,.7,.95,2,6,k=>{k.sub(55,31,.02,1.3,1.5);k.grl(41,47,40,650,.14,1.8,1.2);k.n('bandpass',420,1250,.9,.2,1.6,.8);k.arc(1900,1.6,50,.1,1.5,.5)}],
   flak:[.8,.09,.35,.7,4,3,k=>{k.n('lowpass',1900,220,.8,.001,.13,1.1);k.sub(100,42,.001,.16,1);k.deb(7,.04,.4,1600,.35)}],
-  pd:[.14,.07,.08,.5,4,3,k=>{k.n('bandpass',2400,900,.8,.0008,.025,1);k.sub(140,80,.001,.03,.5)}],
+  pd:[.14,.09,.08,.5,4,3,k=>{k.n('bandpass',2400,900,.8,.0008,.025,1);k.sub(140,80,.001,.03,.5)}],
   hit:[.8,.1,.25,.75,4,4,k=>{k.n('lowpass',1700,180,.9,.001,.1,1.1);k.met(k.r(150,230),.22,.7);k.sub(80,40,.001,.15,.8);k.deb(5,.03,.35,1900,.25)}],
   bighit:[2.2,.12,.5,1,4,6,k=>{k.n('lowpass',2300,80,.8,.001,.5,1.3);k.sub(64,22,.002,.9,1.8);k.met(k.r(62,85),.8,.9,.01);k.deb(16,.1,1.3,1300,.3);k.n('lowpass',260,60,.7,.05,1.3,.6,.1)}],
   shield:[.9,.16,.35,.55,4,3,k=>{k.sub(72,44,.002,.2,1);k.arc(k.r(380,620),1.3,k.r(55,80),.003,.32,1);k.n('bandpass',900,300,1,.002,.12,.5);k.deb(6,.02,.35,3400,.18)}],
@@ -899,17 +899,23 @@ const SND=(()=>{let C=null,out,sfx,ui,mus,rev,rv2,mo,nz,on=1,mon=1,vol=.7,live=0
   alarm:[2.6,.5,.8,.5,1,3,k=>{for(const t of [0,.75]){k.grl(146,142,3,620,.05,.42,.9,t);k.grl(110,107,3,520,.05,.42,.8,t)}k.sub(44,30,.01,.8,1)}],
   win:[5,.5,1,.6,1,2,k=>{k.sub(36,30,.01,1.6,1.4);[[0,73.4],[0,110],[.5,146.8],[1,220],[1.05,165]].forEach(([t,f])=>k.grl(f,f,1.2,760,.6,2.8,.42,t))}],
   lose:[5.5,.5,1,.7,1,3,k=>{k.sub(40,20,.01,2.6,1.7);k.met(52,2.4,.6);k.grl(55,51.9,2,340,.5,3.4,.8,.1);k.grl(58.3,55,2,340,.7,3.2,.6,.3);k.n('lowpass',300,60,.8,.4,3,.6)}]};
- const BK={};let cooking=0;
+ const BK={},LB={};let cooking=0,packed=0;
+ const un=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<u.length;i++)u[i]=b.charCodeAt(i);return u.buffer},dec=a=>new Promise((ok,no)=>{const p=C.decodeAudioData(a,ok,no);if(p&&p.catch)p.catch(no)});
+ /* cut the silence MP3 puts around a sound, so shots land on time */
+ const trim=(b,lp)=>{const d=b.getChannelData(0);let i=0,j=d.length-1;while(i<j&&Math.abs(d[i])<.002)i++;while(j>i&&Math.abs(d[j])<.0008)j--;i=Math.max(0,i-20);if(lp){i+=600;j-=600}const n=Math.max(64,j-i),o=C.createBuffer(1,n,b.sampleRate),q=o.getChannelData(0);q.set(d.subarray(i,i+n));if(lp){const x=Math.min(4000,n>>2),m=n-x,p=C.createBuffer(1,m,b.sampleRate),r=p.getChannelData(0);for(let k=0;k<m;k++)r[k]=k<x?q[k]*Math.sqrt(k/x)+q[m+k]*Math.sqrt(1-k/x):q[k];return p}return o};
+ async function load(rate){let P=null;try{const r=await fetch('sounds/pack.json');if(r.ok)P=await r.json()}catch(e){}
+  if(P){for(const k in P.l)try{LB[k]=trim(await dec(un(P.l[k])),1)}catch(e){}await Promise.all(Object.keys(P.s).map(async k=>{const L=(await Promise.all(P.s[k].map(x=>dec(un(x)).then(b=>trim(b)).catch(()=>null)))).filter(Boolean);if(L.length)BK[k]=L}));packed=Object.keys(BK).length}
+  cook(rate)}
  async function cook(rate){if(cooking)return;cooking=1;const OA=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OA)return;
-  for(let v=0;v<4;v++)for(const k in Q){const q=Q[k];if(v>=q[4])continue;try{const o=new OA(1,Math.ceil(q[0]*rate),rate);q[6](kit(o,o.destination,q[5]));const b=await new Promise((ok,no)=>{o.oncomplete=e=>ok(e.renderedBuffer);const p=o.startRendering();if(p&&p.catch)p.catch(no)});
-    const d=b.getChannelData(0),n=d.length,f=Math.floor(n*.18);let m=0;for(let i=0;i<n;i++){if(i>n-f)d[i]*=(n-i)/f;const a=Math.abs(d[i]);if(a>m)m=a}if(m>0)for(let i=0;i<n;i++)d[i]*=.92/m;(BK[k]=BK[k]||[]).push(b)}catch(e){}}}
+  for(let v=0;v<4;v++)for(const k in Q){const q=Q[k];if(v>=q[4]||(packed&&BK[k]&&!BK[k].syn))continue;try{const o=new OA(1,Math.ceil(q[0]*rate),rate);q[6](kit(o,o.destination,q[5]));const b=await new Promise((ok,no)=>{o.oncomplete=e=>ok(e.renderedBuffer);const p=o.startRendering();if(p&&p.catch)p.catch(no)});
+    const d=b.getChannelData(0),n=d.length,f=Math.floor(n*.18);let m=0;for(let i=0;i<n;i++){if(i>n-f)d[i]*=(n-i)/f;const a=Math.abs(d[i]);if(a>m)m=a}if(m>0)for(let i=0;i<n;i++)d[i]*=.92/m;(BK[k]=BK[k]||Object.assign([],{syn:1})).push(b)}catch(e){}}}
  function play(k,o){if(!C||!on||C.state!='running')return;const q=Q[k],b=BK[k];if(!q||!b||!b.length)return;o=o||{};const t=C.currentTime;if(t-(last[k]||-9)<q[1]||(live>40&&q[0]<1.8))return;const g=(o.g==null?1:o.g)*q[3];if(g<.012)return;last[k]=t;
-  const s=C.createBufferSource(),r=(o.ui?rnd(.98,1.02):rnd(.88,1.1))*(o.r||1);s.buffer=b[Math.floor(Math.random()*b.length)];s.playbackRate.value=r;s.connect(vo(g,o.p,q[2]*(o.w==null?1:o.w),o.ui?ui:sfx,o.l,q[0]/r));s.start(t)}
+  const s=C.createBufferSource(),r=(o.ui?rnd(.98,1.02):rnd(.88,1.1))*(o.r||1);s.buffer=b[Math.floor(Math.random()*b.length)];s.playbackRate.value=r;s.connect(vo(g,o.p,q[2]*(o.w==null?1:o.w),o.ui?ui:sfx,o.l,s.buffer.duration/r));s.start(t)}
  /* held sounds: beams and the engine bed follow a level set every frame */
  function hold(k,v){if(!C||C.state!='running')return;let h=lp[k];if(!h){if(v<=0)return;const g=C.createGain();g.gain.value=0;g.connect(sfx);const N=[];
    const os=(ty,f,a)=>{const s=C.createOscillator(),q=C.createGain();s.type=ty;s.frequency.value=f;q.gain.value=a;s.connect(q);q.connect(g);s.start();N.push(s)},nn=(ty,f,Qv,a)=>{const s=C.createBufferSource(),q=C.createGain(),b=C.createBiquadFilter();s.buffer=nz;s.loop=true;b.type=ty;b.frequency.value=f;b.Q.value=Qv;q.gain.value=a;s.connect(b);b.connect(q);q.connect(g);s.start();N.push(s)};
    const am=(f,Qv,rate,a)=>{const s=C.createBufferSource(),b=C.createBiquadFilter(),c=C.createGain(),l=C.createOscillator(),lg=C.createGain(),q=C.createGain();s.buffer=nz;s.loop=true;b.type='bandpass';b.frequency.value=f;b.Q.value=Qv;c.gain.value=.5;l.type='square';l.frequency.value=rate;lg.gain.value=.5;l.connect(lg);lg.connect(c.gain);q.gain.value=a;s.connect(b);b.connect(c);c.connect(q);q.connect(g);s.start();l.start();N.push(s,l)};
-   if(k=='laser'){am(1300,1.3,97,.7);am(420,1,50,.6);os('sine',52,.25)}else if(k=='lance'){am(500,.9,43,1.1);am(1700,1.2,61,.4);os('sine',43,.7);nn('lowpass',240,.8,.9)}else{os('sine',41,.5);os('sine',61.7,.22);nn('lowpass',130,.8,.55)}
+   if(LB[k]){const s=C.createBufferSource();s.buffer=LB[k];s.loop=true;s.connect(g);s.start(0,Math.random()*LB[k].duration);N.push(s)}else if(k=='laser'){am(1300,1.3,97,.7);am(420,1,50,.6);os('sine',52,.25)}else if(k=='lance'){am(500,.9,43,1.1);am(1700,1.2,61,.4);os('sine',43,.7);nn('lowpass',240,.8,.9)}else{os('sine',41,.5);os('sine',61.7,.22);nn('lowpass',130,.8,.55)}
    h=lp[k]={g}}h.g.gain.setTargetAtTime(on?v:0,C.currentTime,k=='bed'?.5:.05)}
  /* music: slow chords for the chart, the same chords over a pulse in battle */
  const CH=[[110,164.8,220,261.6,329.6],[87.3,130.8,174.6,261.6,349.2],[98,146.8,196,246.9,293.7],[82.4,123.5,196,246.9,329.6]];
@@ -919,7 +925,7 @@ const SND=(()=>{let C=null,out,sfx,ui,mus,rev,rv2,mo,nz,on=1,mon=1,vol=.7,live=0
    if(mode=='fight'){const f=c[0]/2;if([0,3,6,8,11,14].includes(i%16))tone(mus,t,'sawtooth',f*2,f*1.96,.004,.16,.15);if(i%8==0)tone(mus,t,'sine',105,32,.002,.24,.7);if(i%16==12)noise(mus,t,'bandpass',900,300,.8,.002,.16,.3);if(i%2==1)noise(mus,t,'highpass',7500,6500,1,.001,.03,.05)}
    else if(Math.random()<.17){const f=c[2+Math.floor(Math.random()*3)]*2;const o=C.createGain();o.gain.value=.5;o.connect(mus);o.connect(rev);tone(o,t,'sine',f,f,.02,1.8,.12);tone(o,t,'sine',f*2.01,f*2,.01,.9,.03);setTimeout(()=>o.disconnect(),3000)}
    beat++;nextT+=st}}
- return{wake,play,hold,build,Q,cooked:()=>Object.values(BK).reduce((a,b)=>a+b.length,0),get on(){return on},get mon(){return mon},get vol(){return vol},get ctx(){return C},
+ return{wake,play,hold,build,Q,BK,LB,get packed(){return packed},cooked:()=>Object.values(BK).reduce((a,b)=>a+b.length,0),get on(){return on},get mon(){return mon},get vol(){return vol},get ctx(){return C},
   setMode(m){if(m!=mode){mode=m;beat=0;nextT=0;if(m!='fight'){hold('bed',0);hold('laser',0);hold('lance',0)}}},
   toggle(){on=on?0:1;keep();wake();apply()},music(){mon=mon?0:1;keep();wake();apply()},setVol(v){vol=v;if(v>0)on=1;keep();wake();apply()},
   hush(){for(const k in lp)hold(k,0)}}})();

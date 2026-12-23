@@ -24,6 +24,7 @@ connection. Progress is saved in the browser.
 
 - `index.html`: the whole game (markup, styles, script)
 - `models/`: ship models the game loads (glTF as JSON)
+- `sounds/`: the effects pack, how it is mixed, and where every recording comes from
 - `ships/`: Sculta sources for those models. Prefix `p_` Concord, `r_` Raiders,
   `i_` Iskari, `f_` Foundry
 - `tests/`: checks and autopilot balance runs
@@ -50,5 +51,6 @@ With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
 © 2026 Martin Krockert. All rights reserved. No permission is given to copy,
 change, share or sell this game or its parts.
 
+The recordings in `sounds/` are public domain or CC0 (see `sounds/CREDITS.md`).
 three.js (MIT) and the web fonts are loaded from their own sources and keep their
 own licences.
