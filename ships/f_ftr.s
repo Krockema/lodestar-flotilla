@@ -1,7 +1,0 @@
-block = box(10,6,5) | bevel(sharp,1) | mat("hull", color=CH)
-ram = box(3,8,3.4,at=(6.6,0,0)) | bevel(sharp,0.8) | mat("hull2", color=C2)
-eye = box(0.8,3,1.2,at=(8.3,0,0)) | mat("glow", color=CG)
-pods = cyl(1.9,14,segs=8,axis=x,at=(-1,5.8,0)) | mirror(y) | mat("hull2", color=C2)
-bands = cyl(2.1,1,segs=8,axis=x,at=(3,5.8,0)) | mirror(y) | mat("accent", color=CA)
-guns = cyl(0.5,9,segs=6,axis=x,at=(9,5.8,0)) | mirror(y) | mat("dark", color=CD)
-back = box(4,4,3.4,at=(-6.4,0,0)) | mat("dark", color=CD)
