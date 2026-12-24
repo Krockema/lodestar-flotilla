@@ -253,8 +253,9 @@ const BAL={
  jit:.1,                  /* random spread of the strength, +-10% */
  /* Rule of thumb: 3% more k costs about 8 points of win rate near an even fight. */
  /* k: enemy strength against yours. lo, hi: never outside these shares of what your fleet can field. min: never weaker than this. */
- kind:{start:{k:.83,lo:.6,hi:.88},ambush:{k:.99,lo:.75,hi:1.05},hidden:{k:.92,lo:.75,hi:1.03},trap:{k:.92,lo:.75,hi:1.03},wait:{k:.92,lo:.75,hi:1.03},bounty:{k:.99,lo:.78,hi:1.12},
-  outpost:{k:1.02,lo:.8,hi:1.12},den:{k:1.03,lo:.85,hi:1.2},union:{k:.92,lo:.8,hi:1},lair:{k:1.08,lo:.9,hi:1.2,min:28},cradle:{k:1.08,lo:.9,hi:1.2,min:28},converge:{k:1.12,lo:.9,hi:1.2,min:28}},
+ kind:{start:{k:.96,lo:.7,hi:1.02},ambush:{k:.99,lo:.75,hi:1.05},hidden:{k:.92,lo:.75,hi:1.03},trap:{k:.92,lo:.75,hi:1.03},wait:{k:.92,lo:.75,hi:1.03},bounty:{k:.99,lo:.78,hi:1.12},
+  outpost:{k:1.02,lo:.8,hi:1.12},den:{k:1.03,lo:.85,hi:1.2},union:{k:.92,lo:.8,hi:1},lair:{k:1.05,lo:.9,hi:1.2,min:28},cradle:{k:1.11,lo:.9,hi:1.24,min:28},converge:{k:1.2,lo:.9,hi:1.3,min:28}},
+ assault:[.94,1,1,1.03],    /* attacks on dens, outposts and strongholds: how strong your fleet counts, by side. The Concord is weaker at breaking a place than in open space */
  startDays:20,            /* until this day, and at most two jumps out, ordinary fights and bounties use the 'start' row */
  ease:.7,easeDays:40,     /* after losing the fleet: enemies start at 70% and climb back over 40 days; ambushes are half as likely */
  rescueDays:10,rescueCr:.35,rescueMin:350, /* price of a lost fleet: days, share of credits, but you never restart with less than rescueMin */
