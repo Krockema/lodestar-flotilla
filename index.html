@@ -922,7 +922,7 @@ function afterBody(){const s=cur(),p=bodyAt(),L=[],btns=[],first=!p.v,sci=has('s
  if(G.pos==s.fb){if(s.type=='den'&&!s.done&&!btns.length)btns.push({t:'Assault den',p:1,fn:()=>engage('den')});}
  else if(first){
   if(p.poi=='ore'){const c=RI(50,120)+s.depth*15;G.cr+=c;p.done=1;L.push(`Mining drones strip a surface vein. <span class="amb">+${c} cr</span>`)}
-  else if(p.poi=='ruins'){const n=sci?RI(2,4):1;G.data+=n;p.done=1;L.push(`Ruins older than any chart. <span class="mint">+${n} data</span>${sci?'':' (a ${SCN()} would find more)'}`)}
+  else if(p.poi=='ruins'){const n=sci?RI(2,4):1;G.data+=n;p.done=1;L.push(`Ruins older than any chart. <span class="mint">+${n} data</span>${sci?'':` (a ${SCN()} would find more)`}`)}
   else if(p.poi=='colony')L.push('A small colony. It sells fuel, does field repairs and has work for a flotilla.');
   else if(p.poi=='outpost'){L.push('A raider outpost, dug in and watching. Taking it would pay.');btns.push({t:'Attack outpost',p:1,fn:()=>engage('outpost')})}
   else if(p.poi=='signal'){p.done=1;const r=Math.random();if(r<.35){L.push('The signal is bait.');const trap=foesAt('trap',s);btns.push({t:'Fight',p:1,fn:()=>startBattle(trap,{title:'Trap at '+bName(s,G.pos),onWin:()=>{const c=RI(80,160)+s.depth*20;G.cr+=c;log(`Stripped the trap for parts. <span class="amb">+${c} cr</span>`);renderAll()}})});showTrap(L,btns,trap);return}
