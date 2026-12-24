@@ -238,6 +238,7 @@ const BAL={
  day:.0015,dayMax:150,    /* places grow this much per campaign day, up to dayMax days. Days lost to a rescue do not count (G.lag) */
  own:.9,                  /* how much enemies follow your fleet instead of the place: 0 = not at all, 1 = only */
  jit:.1,                  /* random spread of the strength, +-10% */
+ /* Rule of thumb: 3% more k costs about 8 points of win rate near an even fight. */
  /* k: enemy strength against yours. lo, hi: never outside these shares of what your fleet can field. min: never weaker than this. */
  kind:{start:{k:.83,lo:.6,hi:.88},ambush:{k:.99,lo:.75,hi:1.05},hidden:{k:.92,lo:.75,hi:1.03},trap:{k:.92,lo:.75,hi:1.03},wait:{k:.92,lo:.75,hi:1.03},bounty:{k:.99,lo:.78,hi:1.12},
   outpost:{k:1.02,lo:.8,hi:1.12},den:{k:1.03,lo:.85,hi:1.2},union:{k:.92,lo:.8,hi:1},lair:{k:1.08,lo:.9,hi:1.2,min:28},cradle:{k:1.08,lo:.9,hi:1.2,min:28},converge:{k:1.12,lo:.9,hi:1.2,min:28}},
