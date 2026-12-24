@@ -25,6 +25,8 @@ connection. Progress is saved in the browser.
 - `index.html`: the whole game (markup, styles, script)
 - `models/`: ship models the game loads (glTF as JSON)
 - `sounds/`: the effects pack, how it is mixed, and where every recording comes from
+- `ships/foundry/`: the Foundry fleet (prefix `f_`), generated with Python and numpy:
+  `python3 ships/foundry/fleet.py models`
 - `ships/`: Sculta sources for those models. Prefix `p_` Concord, `r_` Raiders,
   `i_` Iskari, `f_` Foundry
 - `tests/`: checks and autopilot balance runs
@@ -36,7 +38,7 @@ All others come from Sculta:
 
 With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
 
-    SCULTA_DIR=/path/to/that/folder ships/build.sh f_int.s
+    SCULTA_DIR=/path/to/that/folder ships/build.sh i_int.s
     cd ships && node tojson.js f_int
 
 ## Tests
