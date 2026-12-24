@@ -255,19 +255,20 @@ const BAL={
  /* k: enemy strength against yours. lo, hi: never outside these shares of what your fleet can field. min: never weaker than this. */
  kind:{start:{k:.96,lo:.7,hi:1.02},ambush:{k:.99,lo:.75,hi:1.05},hidden:{k:.92,lo:.75,hi:1.03},trap:{k:.92,lo:.75,hi:1.03},wait:{k:.92,lo:.75,hi:1.03},bounty:{k:.99,lo:.78,hi:1.12},
   outpost:{k:1.02,lo:.8,hi:1.12},den:{k:1.03,lo:.85,hi:1.2},union:{k:.92,lo:.8,hi:1},lair:{k:1.05,lo:.9,hi:1.2,min:28},cradle:{k:1.11,lo:.9,hi:1.24,min:28},converge:{k:1.2,lo:.9,hi:1.3,min:28}},
- assault:[.94,1,1,1.03],    /* attacks on dens, outposts and strongholds: how strong your fleet counts, by side. The Concord is weaker at breaking a place than in open space */
+ assault:[.92,1,1,1.03],    /* attacks on dens, outposts and strongholds: how strong your fleet counts, by side. The Concord is weaker at breaking a place than in open space */
+ side:[.95,1,1.04,.96],      /* how strong your fleet counts everywhere else, by side */
  startDays:20,            /* until this day, and at most two jumps out, ordinary fights and bounties use the 'start' row */
  ease:.7,easeDays:40,     /* after losing the fleet: enemies start at 70% and climb back over 40 days; ambushes are half as likely */
  rescueDays:10,rescueCr:.35,rescueMin:350, /* price of a lost fleet: days, share of credits, but you never restart with less than rescueMin */
- regrow:3,regrowTo:.6,    /* Iskari and Foundry below 60% of their quarters gain one crew every 3 days */
- tow:.7,towRun:.3,towHull:.12, /* each lost ship's chance to be towed home after a victory, after a retreat, and the hull it has left (its crew survives) */
+ regrow:2,regrowTo:.7,    /* Iskari and Foundry below 70% of their quarters gain one crew every 2 days */
+ tow:.85,towRun:.45,towHull:.12, /* each lost ship's chance to be towed home after a victory, after a retreat, and the hull it has left (its crew survives) */
  reliefDays:30,           /* down to one ship and too poor to buy another: at most this often a starbase signs one over */
  pods:.5,podsLost:.34,    /* crew saved from lost ships: after a victory, after a defeat or retreat */
  hire:30,                 /* credits per new crew member (Concord) */
  repair:4,                /* hull points mended per credit */
  alarm:3.2,               /* Foundry: days per point of coalition alarm */
- salvage:[17,25],         /* credits per point of enemy mass after a victory */
- pay:[1.6,1,1.3,1.3],     /* contract pay by side: Concord ships and crews cost the most */
+ salvage:[20,29],         /* credits per point of enemy mass after a victory */
+ pay:[2,1,1.35,1.4],     /* contract pay by side: Concord ships and crews cost the most */
  /* what each hull is worth beyond its guns and hull, by side (0 Concord, 1 raiders, 2 Iskari, 3 Foundry). Fitted to 1500 fights; power() uses it */
  hull:[{int:.87,lmp:.9,drv:1.06,brk:1.25,lng:1.5,lod:1.42,drd:1},{int:.78,frg:.95,sci:1.3,dst:.87,art:.84,car:.85,cmd:1.3},{int:1.03,frg:.85,sci:1.41,dst:1.08,art:.95,car:.93,cmd:1.08},{int:.92,frg:1.03,sci:1.38,dst:1.05,art:.95,car:.93,cmd:1.38}],
  odds:12,                 /* how fast the win chance turns with the strength ratio (risk labels) */
@@ -839,7 +840,7 @@ const owner=s=>{const o=s.depth<2||s.type=='den'||s.type=='lair'?1:s.y<300?2:s.y
 /* Enemy strength for the campaign: see BAL and foePow(). cday: campaign day without the days a rescue cost. easeK: how far enemies hold back after you lost everything. */
 const cday=()=>G.day-(G.lag||0),easeK=()=>G.easeD==null?1:BAL.ease+(1-BAL.ease)*clamp((G.day-G.easeD)/BAL.easeDays,0,1),whole=a=>a.map(s=>({...s,hp:null}));
 /* fleetStr: your fleet with its hull mended. fieldStr: what you could launch with, reserve included, for fights you go looking for. */
-const fleetStr=()=>power(whole(G.fleet)),fieldStr=()=>{const a=[];for(const s of whole(G.fleet.concat(dock())).sort((x,y)=>power([y])-power([x])))if(!crewNo(a.concat(s)))a.push(s);return Math.max(fleetStr(),power(a))};
+const fleetRaw=()=>power(whole(G.fleet)),fleetStr=()=>fleetRaw()*(BAL.side[G.fa]||1),fieldStr=()=>{const a=[];for(const s of whole(G.fleet.concat(dock())).sort((x,y)=>power([y])-power([x])))if(!crewNo(a.concat(s)))a.push(s);return Math.max(fleetStr(),power(a))};
 const foesAt=(kind,s,fa)=>genEnemy(foePow(kind,s.depth,cday(),['bounty','den','outpost','lair','cradle'].includes(kind)?fieldStr():fleetStr(),easeK()),s.depth,kind=='lair',fa==null?owner(s):fa),coalAt=kind=>coalition(foePow(kind,8,cday(),fleetStr(),easeK()));
 /* A fleet that has just been mauled is left alone more often: below 60% of its recent best strength, or while enemies hold back. */
 const mauled=()=>fleetStr()<.6*(G.best||0)||easeK()<1,preyK=()=>mauled()?.5:1;
