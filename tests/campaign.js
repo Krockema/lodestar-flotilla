@@ -3,6 +3,8 @@
 const [,,FA=0,N=3,ROOT]=process.argv,run=require('./headless.js')(ROOT);
 const out=run(`(()=>{let sd=${+process.env.SEED||1}*7919+${+FA}*104729;Math.random=()=>{sd|=0;sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 renderAll=renderAll2=renderBtCtl=drawMap=()=>{if(G)tickCrew()};save=()=>{};
+/* The money book: every change of G.cr is filed under what caused it. */
+let L={},poor={},steps={};const book=(o,k,key)=>{const f=o[k];o[k]=function(...a){const c=G.cr,r=f.apply(o,a),d=G.cr-c;if(d)L[key]=(L[key]||0)+d;return r}};
 const LOG=${+process.env.LOG||0},T0=Date.now(),SECS=${+process.env.SECS||55}*1e3,FAR=${+FA},all=[];let C;
 const est=e=>{const r=power(e)/Math.max(.1,power(G.fleet));return typeof winGuess=='function'?winGuess(e):r<.8?1:r<1.1?.7:r<1.4?.5:.2};
 dialog=(t,b,B)=>{const f=B.find(x=>x.t=='Fight'),ev=B.find(x=>/^Evade/.test(x.t)),go=B.find(x=>/Engage target|Assault den|Attack outpost|dreadnought/.test(x.t));
@@ -15,12 +17,14 @@ startBattle=(enemy,ctx)=>{CON=enemy;const mine=G.fleet.slice();if(G.missions.som
  BT={mine,enemy,ctx,B,done:true,phase:'fight'};finishBattle();const lost=n0-(B.over=='lose'?0:G.fleet.length),r={d:G.day,dep:cur().depth,t:B.t,n:enemy.length,m:n0,w:B.over,lost,p0,pe,g,ti:ctx.title,wipe:!G.fleet.length,rk:!!FI};C.f.push(r);if(r.wipe)C.wd=G.day,C.wp=C.peak;
  if(LOG)C.log.push('D'+r.d+' d'+r.dep+' '+r.ti+' '+G.cr+'cr '+p0.toFixed(1)+'v'+pe.toFixed(1)+' ['+mine.map(s=>s.cls)+'] v ['+enemy.map(s=>s.cls)+'] '+r.w+' '+Math.round(r.t)+'s lost'+lost+(r.wipe?' WIPE':''));
  const nx=BT.next;BT=null;MODE='none';nx&&nx()};
+for(const [k,n] of [['repair','repair'],['crep','repair'],['fuel','fuel'],['cfuel','fuel'],['hire','crew'],['buy','ships'],['kit','ships'],['up','upgrades'],['fitmod','gear']])if(ACT[k])book(ACT,k,n);
+{const f0=finish;finish=(...a)=>{const c=G.cr;f0(...a);L.contracts=(L.contracts||0)+G.cr-c};const b0=finishBattle;finishBattle=()=>{const c=G.cr;b0();L.salvage=(L.salvage||0)+G.cr-c};const r0=rescue;rescue=(...a)=>{const c=G.cr;r0(...a);L.rescue=(L.rescue||0)+G.cr-c}}
 const WANT={0:['lmp','drv','brk','lod','drv','lng','lmp'],2:['frg','frg','sci','cmd','dst','art','frg'],3:['frg','frg','sci','dst','cmd','dst','frg']}[FAR],REQ=['cmd','hullD','cmd','hullK','refit','cmd','hullA','refit','cmd','ew','ord'];
 const repair=()=>{for(const s of G.fleet.concat(dock()).sort((a,b)=>repCost(a)-repCost(b))){const c=repCost(s);if(c&&G.cr>=c)ACT.repair(s.id)}};
 const atBase=()=>{const b=cur();if(typeof relief=='function')relief();if(!b.missions||b.mday==null||G.day-b.mday>5||!b.missions.length){b.missions=genMissions(b,4);b.mday=G.day}repair();while(G.fuel<(G.cr>900?70:35)&&G.cr>=30)ACT.fuel(10);
  for(let i=0;i<12;i++){const k=REQ.find((k,i)=>(G.res[k]||0)<REQ.slice(0,i+1).filter(x=>x==k).length);if(!k||G.data<RS[k].cost(G.res[k]||0))break;ACT.research(k)}
  for(let i=0;i<8;i++){const have=G.fleet.concat(dock()).map(s=>s.cls),q=WANT.slice();for(const c of have){const j=q.indexOf(c);if(j>=0)q.splice(j,1)}for(const s of dock().slice())ACT.unbench(s.id);
-  const k=q.find(c=>!CL[c].req||G.res[CL[c].req]);if(!k)break;const o={cls:k,fa:G.fa};if(G.fa==0)while(crewOf(G.fleet)+needOf(o)>G.ppl&&G.ppl<cap()&&recruits(b)&&G.cr>=HIRE)ACT.hire(1);if(G.cr<CL[k].cost+80||crewNo(G.fleet.concat(o)))break;ACT.buy(k)}
+  const k=q.find(c=>!CL[c].req||G.res[CL[c].req]);if(!k)break;const o={cls:k,fa:G.fa};if(i==0){poor.visits=(poor.visits||0)+1}if(G.fa==0)while(crewOf(G.fleet)+needOf(o)>G.ppl&&G.ppl<cap()&&recruits(b)&&G.cr>=HIRE)ACT.hire(1);const price=typeof kitCost=='function'?yCost(k)+kitCost(k,G.fa):CL[k].cost;if(crewNo(G.fleet.concat(o))){poor.crew=(poor.crew||0)+1;break}if(G.cr<price+80){poor.money=(poor.money||0)+1;break}ACT.buy(k)}
  for(let i=0;i<30;i++){const m=1+(G.res.refit||0),L=[];for(const s of G.fleet)for(const x of ['w','a','s'])if(s.up[x]<m&&upCost(s,x)<=G.cr-150)L.push([upCost(s,x),s.id+':'+x]);if(!L.length)break;L.sort((a,b)=>a[0]-b[0]);ACT.up(L[0][1])}
  repair();MODE='base';pickMis(b.missions)};
 const pickMis=L=>{for(const m of L.filter(m=>m.type!='courier'&&(m.type!='survey'||has('sci'))&&(!m.enemy||est(m.enemy)>=.5)&&(m.type!='escort'||power(G.fleet)>9)).sort((a,b)=>b.pay/(b.hops+1)-a.pay/(a.hops+1)))if(G.missions.length<3&&!(m.type=='escort'&&G.missions.some(x=>x.type=='escort')))ACT.take(m.id)};
@@ -45,9 +49,14 @@ const turn=()=>{const s=cur(),av=G.fleet.reduce((a,x)=>a+x.hp/stats(x).maxHp,0)/
  const ml=G.missions.map(m=>({m,r:route(G.cur,m.to)})).filter(o=>o.r).sort((a,b)=>a.r.path.length-b.r.path.length)[0];if(ml)return go(ml.m.to);
  const comfy=Math.max(1,Math.floor(power(G.fleet)/3.2)),nx=G.sys.filter(x=>x.known&&!x.visited&&x.depth<=comfy&&(x.type!='lair'||false)).map(x=>({x,r:route(G.cur,x.id)})).filter(o=>o.r).sort((a,b)=>a.r.path.length-b.r.path.length||a.x.depth-b.x.depth)[0];if(nx)return go(nx.x.id);
  if(s.type!='base'){if(!go(b.id))jump(s.links[0]);return}G.day+=3;C.idle+=3;tickCrew()};
-for(let c=0;c<${+N}&&Date.now()-T0<SECS;c++){C={f:[],met:0,ev:0,back:[],wd:null,peak:0,idle:0,tries:0,log:[]};newGame(FAR);let k=0,trail=[];while(!G.end&&G.day<${+process.env.DAYS||260}&&k++<900&&Date.now()-T0<SECS*1.6){turn();if(G.day>=(trail.length+1)*40)trail.push('D'+G.day+': '+G.fleet.length+' ships '+crewOf(G.fleet)+'/'+G.ppl+' pow'+power(G.fleet).toFixed(0)+' '+G.cr+'cr')}
- all.push({end:G.end,day:G.day,cr:G.cr,asm:G.asm,alarm:G.fa==3?alarm():0,res:G.res,trail,...C})}
+for(let c=0;c<${+N}&&Date.now()-T0<SECS;c++){L={start:500};poor={};steps={};C={f:[],met:0,ev:0,back:[],wd:null,peak:0,idle:0,tries:0,log:[]};newGame(FAR);let k=0,trail=[];while(!G.end&&G.day<${+process.env.DAYS||260}&&k++<900&&Date.now()-T0<SECS*1.6){turn();for(let n=3;n<=G.fleet.length;n++)if(!steps[n])steps[n]=G.day;if(G.day>=(trail.length+1)*40)trail.push('D'+G.day+': '+G.fleet.length+' ships '+crewOf(G.fleet)+'/'+G.ppl+' pow'+power(G.fleet).toFixed(0)+' '+G.cr+'cr')}
+ all.push({end:G.end,day:G.day,cr:G.cr,asm:G.asm,alarm:G.fa==3?alarm():0,res:G.res,trail,L,poor,steps,...C})}
 return all})()`);
 const all=out,md=a=>{a=a.slice().sort((x,y)=>x-y);return a.length?a[a.length>>1]:0},pc=(a,b)=>b?Math.round(a/b*100)+'%':'-';
 for(const c of all){if(+process.env.LOG)console.log(c.log.join('\n'));const f=c.f;console.log((c.end?'GOAL day '+c.day:'no goal by day '+c.day).padEnd(24),'fights',f.length,'won',f.filter(x=>x.w=='win').length,'retreat',f.filter(x=>x.w=='retreat').length,'wiped',f.filter(x=>x.wipe).length,'goal tries',c.tries,'evaded',c.ev+'/'+c.met,'idle',c.idle+'d','ships lost',f.reduce((a,x)=>a+x.lost,0),'back after',c.back.join(',')||'-',FA==3?'asm '+c.asm+' alarm '+c.alarm:'','| '+c.trail.join(' | '))}
 const F=all.flatMap(c=>c.f);for(const [n,q] of [['day<=20',x=>x.d<=20],['day 21-60',x=>x.d>20&&x.d<=60],['day 61-120',x=>x.d>60&&x.d<=120],['day>120',x=>x.d>120],['in rocks',x=>x.rk],['open space',x=>!x.rk],['ALL',x=>1]]){const g=F.filter(q);if(g.length)console.log(n.padEnd(11),'n',String(g.length).padStart(3),'win',pc(g.filter(x=>x.w=='win').length,g.length),'ships lost',(g.reduce((a,x)=>a+x.lost,0)/g.length).toFixed(2),'median sec',Math.round(md(g.map(x=>x.t))),'foes',(g.reduce((a,x)=>a+x.n,0)/g.length).toFixed(1),'1-2 foes',pc(g.filter(x=>x.n<3).length,g.length))}
+
+/* Money: average per campaign, where it came from and went, and why the bot could not add the next ship when it docked. */
+{const K={};for(const c of all){let r=c.cr;for(const k in c.L){K[k]=(K[k]||0)+c.L[k];r-=c.L[k]}K['finds, bounties for places']=(K['finds, bounties for places']||0)+r}const n=all.length||1,sum=f=>all.reduce((a,c)=>a+(f(c)||0),0),v=sum(c=>c.poor.visits)||1;
+console.log('MONEY per campaign: '+Object.keys(K).sort((a,b)=>K[b]-K[a]).map(k=>k+' '+Math.round(K[k]/n)).join(', ')+', left '+Math.round(sum(c=>c.cr)/n)+' | per day earned '+(sum(c=>Object.values(c.L).filter(x=>x>0).reduce((a,b)=>a+b,0)-500)/sum(c=>c.day)).toFixed(1));
+console.log('NEXT SHIP wanted at '+v+' dockings: no money '+pc(sum(c=>c.poor.money),v)+', no crew '+pc(sum(c=>c.poor.crew),v)+' | fleet reached '+[3,4,5].map(k=>{const d=all.map(c=>c.steps[k]).filter(Boolean);return k+' ships day '+(md(d)||'-')+' ('+d.length+'/'+n+')'}).join(', '))}

@@ -50,10 +50,11 @@ With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
     npm test         # plays all three endings
     npm run test:bot # random clicking
     node tests/balance.js      # win rate, losses, length and enemies per campaign stage
-    node tests/campaign.js 0 3 # whole campaigns with a simple bot (0 Concord, 2 Iskari, 3 Foundry)
+    node tests/campaign.js 0 3 # whole campaigns with a simple bot (0 Concord, 2 Iskari, 3 Foundry). Ends with a money book: income, spending and what held the next ship back
     node tests/forecast.js     # is the win forecast honest?
 
 All balance numbers sit in one table, `BAL`, near the top of the script in `index.html`.
+Prices: bare hulls are `cost` in `CL`, guns and gear are `cr` in `MD` times `BAL.gear`.
 
 ## Copyright
 
