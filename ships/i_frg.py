@@ -43,7 +43,7 @@ def D():   # deep-sea bigfin: long arms with elbows, guns far from the body
     le=lambda s:itp([0,.3,.6,.85,1],[33,34,28,17,6],s);te=lambda s:itp([0,.3,.6,.85,1],[-5,-6,-5,-1,4],s);yz=lambda s:(3+19*s*(1-.18*s),.4+1.2*s+8.5*s**2.4);fin('fin','hull2',le,te,yz,lambda s:2.2*(1-s)+.4,28);edge('glow',le,yz)
     for c in(.35,.55,.75): both('vein','glow',*tube([(le(s)+(te(s)-le(s))*c,yz(s)[0],yz(s)[1]+1.05*(1-s)+.55) for s in np.linspace(.12,.84,16)],[.24*(1-.6*u) for u in np.linspace(0,1,16)],5))
     HX=[-19,-16,-12,-8];body('head','hull2',HX,[3,4.1,4.4,4],[2.9,3.8,4.1,3.8],[2.8,3.7,3.9,3.7],st=10);add('lip','accent',*tube([at(*P,-9.4,a,1.03) for a in np.linspace(0,2*pi,33)],[.4]*33,6))
-    for s in(1,-1): eye((-12.6,s*4,.8),2.4,s)
+    for s in(1,-1): add('eyer','dark',*ell((-12.6,s*4.05,.8),(3.1,.8,1.15),12,7));add('eye','glow',*ell((-12.6,s*4.5,.8),(2.2,.55,.42),10,6))   # sensor slits
     add('hub','hull',*tube([(x,0,0) for x in(-18,-19.4,-21.6,-23.4)],[3.2,4.1,4,2.9],20));add('hubr','glow',*tube([(-20.4,0,0),(-20.9,0,0)],[4.25]*2,24))
     for i in range(4):   # gun arms: out behind the eyes, elbow, then a long trailing half
         a=i*pi/2+pi/4

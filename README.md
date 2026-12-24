@@ -34,12 +34,12 @@ connection. Progress is saved in the browser.
 ## Change a ship
 
 The Iskari destroyer and frigate are the exception (needs numpy): `cd ships && python3 i_dst.py`
-and `python3 ships/i_frg.py models/i_frg.json`.
+and `python3 ships/i_frg.py models/i_frg.json`. All other Iskari ships: `python3 ships/iskari.py models/`.
 All others come from Sculta:
 
 With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
 
-    SCULTA_DIR=/path/to/that/folder ships/build.sh i_int.s
+    SCULTA_DIR=/path/to/that/folder ships/build.sh r_int.s
     cd ships && node tojson.js f_int
 
 ## Tests
