@@ -39,7 +39,7 @@ All others come from Sculta:
 
 With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
 
-    SCULTA_DIR=/path/to/that/folder ships/build.sh i_int.s
+    SCULTA_DIR=/path/to/that/folder ships/build.sh r_int.s
     cd ships && node tojson.js f_int
 
 ## Tests
