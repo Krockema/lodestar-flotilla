@@ -31,7 +31,7 @@ const base=()=>G.sys.filter(s=>s.type=='base'&&s.visited).sort((a,b)=>hops(G.cur
 const strong=()=>G.fleet.length>=5&&crewOf(G.fleet)>=(G.fa==0?14:13);
 const turn=()=>{const s=cur(),av=G.fleet.reduce((a,x)=>a+x.hp/stats(x).maxHp,0)/G.fleet.length,b=base();C.peak=Math.max(C.peak,power(G.fleet));if(C.wd!=null&&power(G.fleet)>=.7*C.wp){C.back.push(G.day-C.wd);C.wd=null}
  if(s.type=='base'&&!atF()&&!G.missions.some(m=>m.to==s.id)){return fly(s.fb)}if(s.type=='base'&&atF()&&C.bd!=G.day){C.bd=G.day;atBase();return}
- if(s.type=='base'&&atF()&&(av<.6)){G.day+=2;tickCrew();C.idle+=2;C.bd=-1;return}
+ if(s.type=='base'&&atF()&&(av<.6)){for(let i=0;i<2;i++)G.fleet.forEach(f=>{const m=stats(f).maxHp;f.hp=Math.min(m,f.hp+Math.ceil(m*.05))});G.day+=2;tickCrew();C.idle+=2;C.bd=-1;return}
  if((av<.6||G.fuel<8)&&s.type!='base'){if(!go(b.id))jump(s.links.find(l=>sys(l).visited)||s.links[0]);return}
  if(!G.end&&strong()&&av>.85){const goalT=G.fa==0?G.sys.find(s=>s.type=='lair'):G.fa==2?cradle():null;
   if(G.fa==3&&G.asm>=ASM&&(G.res.cmd||0)>=3&&s.type=='base'){C.tries++;return ACT.converge()}
