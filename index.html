@@ -405,7 +405,7 @@ function slots(ships,form,H){if(form=='custom')return slots(ships,'line',H).map(
  else{row(lead,240,sp(lead.length));row(res,150,80,80);row(K,70,sp(K.length))}
  return out}
 function deploy(B,ships,side,form){for(const o of slots(ships,form,B.H)){const u=addUnit(B,o.s,side,side?B.W-o.x:o.x,clamp(o.y,20,B.H-20),o.z);u.wing=o.wing||0}}
-function mkBattle(mine,foes,form,eform){const B={boats:[],wav:[],u:[],shots:[],proj:[],flr:[],fx:[],msg:[],t:0,over:null,retreat:-1,W:1000,H:560,nid:1,pid:1,freightLost:false,form:[form||'line',eform||'line'],flank:[0,0],eng:[0,0],shotDown:[0,0]};deploy(B,mine,0,B.form[0]);deploy(B,foes,1,B.form[1]);return B}
+function mkBattle(mine,foes,form,eform,field){const B={rocks:mkRocks(field),boats:[],wav:[],u:[],shots:[],proj:[],flr:[],fx:[],msg:[],t:0,over:null,retreat:-1,W:1000,H:560,nid:1,pid:1,freightLost:false,form:[form||'line',eform||'line'],flank:[0,0],eng:[0,0],shotDown:[0,0]};deploy(B,mine,0,B.form[0]);deploy(B,foes,1,B.form[1]);rockClear(B);return B}
 /* Specials: one per ship class, one use per battle. cast = seconds of warning before it goes off, r = reach. */
 const SP={lmp:{n:'Floodlight',i:'flood',r:460,cast:.5,d:'Lights up every enemy in reach for 12 seconds: all your ships hit them 30% harder and aim better. Burns off a quarter of their shields.'},
  drv:{n:'Reel In',i:'reel',r:480,d:'Hooks the target and hauls it in at full power. Halves its shields and shuts it down for 4 seconds.'},
@@ -428,7 +428,7 @@ function fireSpecial(B,u){const foes=B.u.filter(f=>f.alive&&f.side!=u.side),al=B
  const tg=foes.find(f=>f.id==(u.foc||u.tgt))||foes.slice().sort((a,b)=>dist(a,u)-dist(b,u))[0];
  if(u.cls=='int')u.od=7;
  else if(u.cls=='lmp'){wave(B,u.x,u.y,u.z,S.r,'flood',u.side,u);for(const f of near(foes)){f.lit=B.t+12;f.sh*=.75}}
- else if(u.cls=='drv'){const g=tg&&dist(tg,u)<S.r?tg:foes.filter(f=>f.cls!='ftr'&&dist(f,u)<S.r).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(g){u.hk={id:g.id,t:5,p:3.4};u.hkT=15;g.sh*=.5;g.shf=B.t;g.emp=Math.max(g.emp,g.cls=='drd'?2:4);say(B,g,'HOOKED')}else u.spR=1}
+ else if(u.cls=='drv'){const hid=f=>u.lb&&u.lb.has(f.id),g=tg&&dist(tg,u)<S.r&&!hid(tg)?tg:foes.filter(f=>f.cls!='ftr'&&dist(f,u)<S.r&&!hid(f)).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(g){u.hk={id:g.id,t:5,p:3.4};u.hkT=15;g.sh*=.5;g.shf=B.t;g.emp=Math.max(g.emp,g.cls=='drd'?2:4);say(B,g,'HOOKED')}else u.spR=1}
  else if(u.cls=='brk'){u.wal=8;u.eat=0}
  else if(u.cls=='lod')u.swp=6;
  else if(u.cls=='dst')u.bul=9;
@@ -437,11 +437,13 @@ function fireSpecial(B,u){const foes=B.u.filter(f=>f.alive&&f.side!=u.side),al=B
  else if(u.cls=='sci'){wave(B,u.x,u.y,u.z,S.r,'heal',u.side,u);for(const f of near(al)){f.sh=f.maxSh;f.hp=Math.min(f.maxHp,f.hp+f.maxHp*.15);f.emp=0;for(const q of [f.sub.eng,f.sub.shd,...f.tur]){q.o=0;q.h=1}if(f!==u)B.shots.push({x1:u.x,y1:u.y,z1:u.z,x2:f.x,y2:f.y,z2:f.z,life:.9,max:.9,side:2,hit:1,kind:'heal'})}}
  else if(u.cls=='cmd'){wave(B,u.x,u.y,u.z,S.r,'emp',u.side,u);for(const f of near(foes)){f.sh*=.3;f.shf=B.t;f.emp=f.cls=='drd'?3.5:7;f.cast=0;f.bul=0;f.od=0;say(B,f,'SYSTEMS DOWN')}for(const p of B.proj)if(p.hp>0&&p.side!=u.side&&dist(p,u)<S.r){p.hp=0;B.shotDown[u.side]++}}
  else if(u.cls=='drd'){wave(B,u.x,u.y,u.z,S.r,'flare',u.side,u);for(const f of near(foes))hurt(B,f,230*(1.15-dist(f,u)/S.r*.6),'plasma','nrg',u)}
- else if(K_(u.cls)=='art'&&tg){const M0=SR[u.cls]*(u.cls=='lng'?1:.52),q=dist(u,tg)||1,dx=(tg.x-u.x)/q,dy=(tg.y-u.y)/q,dz=(tg.z-u.z)/q,x1=u.x+dx*M0,y1=u.y+dy*M0,z1=u.z+dz*M0,ex=u.x+dx*S.r,ey=u.y+dy*S.r,ez=u.z+dz*S.r;u.fx=dx;u.fy=dy;u.fz=dz;
+ else if(K_(u.cls)=='art'&&tg){const M0=SR[u.cls]*(u.cls=='lng'?1:.52),q=dist(u,tg)||1,dx=(tg.x-u.x)/q,dy=(tg.y-u.y)/q,dz=(tg.z-u.z)/q,x1=u.x+dx*M0,y1=u.y+dy*M0,z1=u.z+dz*M0;let ex=u.x+dx*S.r,ey=u.y+dy*S.r,ez=u.z+dz*S.r;u.fx=dx;u.fy=dy;u.fz=dz;
+  /* it smashes medium rocks and ends on a big one */
+  for(let i=0;i<9&&B.rocks.length;i++){const t=rockT(B,u.x,u.y,u.z,ex,ey,ez),o=RKO;if(t>1)break;const hx=u.x+(ex-u.x)*t,hy=u.y+(ey-u.y)*t,hz=u.z+(ez-u.z)*t;rockHit(B,o,460,'nova',hx,hy,hz);if(o.big){ex=hx;ey=hy;ez=hz;break}}
   for(const f of foes){const t=segHit(f,u.x,u.y,u.z,ex,ey,ez,7);if(t>=0)hurt(B,f,460*u.wm*aimK(u),'nova','kin',u,u.x+(ex-u.x)*t,u.y+(ey-u.y)*t,u.z+(ez-u.z)*t)}
   B.shots.push({x1,y1,z1,x2:ex,y2:ey,z2:ez,life:1.3,max:1.3,side:u.side,hit:1,kind:'nova'});u.ph='scoot';u.pt=2.4}}
 /* When a ship on autopilot spends its special: raiders always, yours only in the forecast. */
-function wantSpecial(B,u,foes,al,tg,d){if(B.t<4)return false;const real=foes.filter(f=>f.cls!='ftr'),low=f=>f.maxSh>0&&f.sh<f.maxSh*.3,IN=(a,r)=>a.filter(f=>dist(f,u)<r).length;
+function wantSpecial(B,u,foes,al,tg,d){if(B.t<4)return false;if(u.blk&&u.blk.big&&(K_(u.cls)=='art'||u.cls=='drv'||u.cls=='frg'))return false;const real=foes.filter(f=>f.cls!='ftr'),low=f=>f.maxSh>0&&f.sh<f.maxSh*.3,IN=(a,r)=>a.filter(f=>dist(f,u)<r).length;
  switch(u.cls){case'lmp':return IN(real,430)>=Math.min(2,real.length);case'drv':return d<440&&d>150&&!CL[tg.cls].small;case'brk':return B.t>7&&IN(real,420)>0&&(B.proj.filter(p=>p.side!=u.side&&p.ty=='exp'&&dist(p,u)<300).length>1||foes.some(f=>f.tur&&f.tur.some(q=>q.beam>0))||u.hp<u.maxHp*.7);case'lng':return d<800&&(u.aimT||0)>4;case'lod':return IN(real,390)>=Math.min(2,real.length);case'int':return d<u.rng*1.4;case'frg':return d<440&&!CL[tg.cls].small;case'sci':return al.some(f=>f.cls!='ftr'&&dist(f,u)<400&&(low(f)||f.hp<f.maxHp*.5));case'dst':return al.some(f=>f.cls!='ftr'&&dist(f,u)<180&&low(f)&&B.t-f.hitT<2);case'cmd':return IN(real,390)>=Math.min(2,real.length);case'art':return d<700&&(B.t>10||tg.sh<tg.maxSh*.5);case'car':return B.t>7;case'drd':return IN(real,245)>0&&(IN(real,245)>1||u.hp<u.maxHp*.6)}return false}
 const fxp=(B,o)=>{if(B.fx.length<260)B.fx.push(o)};
 const say=(B,u,t)=>{if(u.cls!='ftr')B.msg.push({id:u.id,t,life:2.2})};
@@ -486,6 +488,38 @@ function dropFlares(B,u){const T=u.tur.find(q=>q.m=='flr'&&q.am>0&&q.o<=0);if(!T
 const ARC={front:{m:1,leak:0,sys:['wpn','wpn','shd']},side:{m:1.3,leak:0,sys:['eng','shd','wpn','wpn']},rear:{m:2,leak:.5,sys:['eng','eng','shd']}};
 const COVER=.55,RECHARGE=.016;
 function arcOf(t,f){if(!f||CL[t.cls].small)return'side';const c=(t.fx*(f.x-t.x)+t.fy*(f.y-t.y)+t.fz*(f.z-t.z))/(dist(t,f)||1);return c>.5?'front':c<-.5?'rear':'side'}
+/* ---------- asteroids ----------
+   Each rock is a ball {id,x,y,z,r,big,hp,sd}; ids are negative so that avoid() never takes one for a ship. field = {s: seed, n: [big, medium]}: the same numbers always give the same rocks, so the forecast fights where you will. Big ones last, medium ones break. They lie between the two deployment areas. The gap between two big ones is ROCKGAP, wide enough for a carrier; the smaller gaps let every hull through, the longest ones over or under. */
+const ROCKGAP=145;
+function mkRocks(F){if(!F)return[];let s=(F.s|0)*7919+13;const rn=(a,b)=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return a+(b-a)*(((t^t>>>14)>>>0)/4294967296)},O=[];
+ for(let i=0;i<F.n[0]+F.n[1];i++)for(let k=0;k<240;k++){const big=i<F.n[0]?1:0,r=big?rn(54,72):rn(26,37),x=rn(335+r,665-r),y=!i?rn(120,440):big?rn(20,540):rn(-20,580),z=big?rn(-80,80):rn(-115,95);
+  if(Math.hypot(y-280,z)<r+36&&(x-r<415||x+r>585)||O.some(o=>Math.hypot(o.x-x,o.y-y,o.z-z)<o.r+r+(big?ROCKGAP:115)))continue;O.push({id:-1-O.length,x,y,z,r,big,hp:r*2.5,sd:Math.floor(rn(1,99999))});break}
+ return O}
+/* A ship placed far forward backs off until its hull is clear of every rock. */
+function rockClear(B){if(B.rocks.length)for(const u of B.u)for(let k=0;k<20&&B.rocks.some(o=>axisGap(u,o)<(HW[u.cls]||8)+14);k++)u.x+=u.side?10:-10}
+/* Distance from a ship's long axis to a rock's surface; leaves the direction rock -> ship in AX. */
+const AX=[0,0,0];
+function axisGap(u,o){const L=(SR[u.cls]||6)*.85,x=u.x-o.x,y=u.y-o.y,z=u.z-o.z,s=clamp(-(x*u.fx+y*u.fy+z*u.fz),-L,L);AX[0]=x+u.fx*s;AX[1]=y+u.fy*s;AX[2]=z+u.fz*s;const q=Math.hypot(AX[0],AX[1],AX[2])||1;AX[0]/=q;AX[1]/=q;AX[2]/=q;return q-o.r}
+/* First rock on the way from a to b: returns how far along (0 to 1) and leaves the rock in RKO; 2 if the way is free. A start inside a rock counts only when it points further in. */
+let RKO=null;
+function rockT(B,ax,ay,az,bx,by,bz){let b=2;RKO=null;const dx=bx-ax,dy=by-ay,dz=bz-az,a=dx*dx+dy*dy+dz*dz||1e-9;for(const o of B.rocks){const x=ax-o.x,y=ay-o.y,z=az-o.z,k=x*dx+y*dy+z*dz;if(k>=0)continue;const c=x*x+y*y+z*z-o.r*o.r,D=k*k-a*c;if(D<=0)continue;const t=c<=0?0:(-k-Math.sqrt(D))/a;if(t<=1&&t<b){b=t;RKO=o}}return b}
+/* A shot ends on a rock. a: raw damage. Medium rocks fall apart into harmless pieces. */
+function rockHit(B,o,a,kind,x,y,z){if(kind!='gat'||Math.random()<.5)fxp(B,{x,y,z,r:HITR[kind]||5,life:.3,max:.3,side:2,type:'hit',k:kind,rk:1});if(o.big||o.hp<=0)return;o.hp-=a;if(o.hp<=0){B.rocks=B.rocks.filter(q=>q!==o);B.fx.push({x:o.x,y:o.y,z:o.z,r:o.r,life:.5,max:.5,side:2,type:'rock',id:o.id})}}
+/* Which enemies are behind a rock for this ship, looked up three times a second: u.lb maps their id to the rock. */
+function lookRocks(B,u,foes,dt){if((u.lbT=(u.lbT||0)-dt)>0)return;u.lbT=.3;u.lb=new Map();for(const f of foes)if(rockT(B,u.x,u.y,u.z,f.x,f.y,f.z)<=1)u.lb.set(f.id,RKO)}
+/* The way round a rock that hides the target: sideways, to the side where the line of sight clears first. If that has not worked for 7 seconds, try the next side. */
+function roundRock(u,o,dx,dy,dz,fwd){const k=(o.x-u.x)*dx+(o.y-u.y)*dy+(o.z-u.z)*dz;let x=u.x+dx*k-o.x,y=u.y+dy*k-o.y,z=u.z+dz*k-o.z,l=Math.hypot(x,y,z);if(l<o.r*.12){x=dy*u.oa[2]-dz*u.oa[1];y=dz*u.oa[0]-dx*u.oa[2];z=dx*u.oa[1]-dy*u.oa[0];l=Math.hypot(x,y,z)||1}x/=l;y/=l;z/=l;
+ for(let n=Math.floor(u.blkT/7)%4;n>0;n--)[x,y,z]=[dy*z-dz*y,dz*x-dx*z,dx*y-dy*x];return[x+dx*fwd,y+dy*fwd,z+dz*fwd]}
+/* Hulls never sink into a rock: they are eased out and lose the speed they had towards it. Flown by hand, a bump also costs a little. */
+function rockPush(B,al,dt){for(const u of al){if(!u.alive)continue;for(const o of B.rocks){const need=(HW[u.cls]||6)+2,g=axisGap(u,o);if(g>=need)continue;const [x,y,z]=AX,p=Math.min(need-g,(need-g)*dt*6+Math.max(0,need*.75-g));u.x+=x*p;u.y+=y*p;u.z=clamp(u.z+z*p,-240,240);
+  const v=u.vx*x+u.vy*y+u.vz*z;if(v<0){const k=u.pil?1.5:1;u.vx-=x*v*k;u.vy-=y*v*k;u.vz-=z*v*k;if(u.pil&&v<-.15&&B.t-(u.bmpT||-9)>1.2){u.bmpT=B.t;say(B,u,'HIT A ROCK');hurt(B,u,Math.min(.06,-v*.06)*u.maxHp/DMG,'slug','kin',null,u.x-x*need,u.y-y*need,u.z-z*need)}}}}}
+/* The spot behind rock o as seen from the enemies, and the share of their guns it keeps out. */
+function hideAt(B,o,u,foes){let x=0,y=0,z=0,s=0;const F=foes.filter(f=>f.cls!='ftr');for(const f of F){const k=(f.dps||1)/(150+dist(f,u));x+=f.x*k;y+=f.y*k;z+=f.z*k;s+=k}if(!s)return null;x=o.x-x/s;y=o.y-y/s;z=o.z-z/s;const l=Math.hypot(x,y,z)||1,g=o.r+(SR[u.cls]||6)*.9+14,h={x:o.x+x/l*g,y:o.y+y/l*g,z:clamp(o.z+z/l*g,-200,200),s:0};for(const f of F)if(rockT(B,f.x,f.y,f.z,h.x,h.y,h.z)<=1)h.s+=(f.dps||1)/(150+dist(f,u))/s;return h}
+/* Take cover: a friend's id, a rock's (negative) id, or 0. */
+function coverAt(B,u){const w=coverOf(B,u);let b=w?w.id:0,bs=w?coverOf.s:-1e9;if(B.rocks.length){const F=B.u.filter(f=>f.alive&&f.side!=u.side);for(const o of B.rocks){if(o.r<(HW[u.cls]||8)*1.1+8)continue;const h=hideAt(B,o,u,F);if(!h||h.s<.5||dist(h,u)>420)continue;const s=h.s*190+(o.big?70:0)-dist(h,u)*.6;if(s>bs){bs=s;b=o.id}}}return b}
+/* One step of hiding behind a rock. It ends by itself once the shields are back, or after 20 seconds, so nobody hides for ever. */
+function flyRock(B,u,foes){const m=u.man;let o=B.rocks.find(o=>o.id==m.w);if(!o){m.w=coverAt(B,u);if(m.w>0)return 1;o=m.w&&B.rocks.find(o=>o.id==m.w)}const h=o&&hideAt(B,o,u,foes);if(!h||m.t>20||m.t>4&&u.maxSh&&u.sh>=u.maxSh*.9){setMan(B,u,null);say(B,u,'BACK IN THE FIGHT');return null}
+ const q=dist(h,u)||1,k=Math.min(1,q/40);m.ph=q<60?'sit':'run';if(q<90)u.rcg=1;return{v:[(h.x-u.x)/q*k,(h.y-u.y)/q*k,(h.z-u.z)/q*k],b:q>60?1.4:1,n:q<70?1:0}}
 /* ---------- flying ---------- */
 const MAN={behind:{n:'Get behind'},flyby:{n:'Fly-by'},cover:{n:'Take cover'},off:{n:'Break off'}};
 /* Turn rate in radians per second: heavy hulls come round slowly. */
@@ -512,11 +546,11 @@ function bestBow(u,foes,tg){const F=foes.filter(f=>f.cls!='ftr'&&dist(f,u)<(f.rm
  const q0=dist(tg,u)||1,C=[{x:(tg.x-u.x)/q0,y:(tg.y-u.y)/q0,z:(tg.z-u.z)/q0}];if(F.length<2)return F[0]||C[0];const m={x:0,y:0,z:0};for(const f of F){m.x+=f.x*f.w;m.y+=f.y*f.w;m.z+=f.z*f.w;C.push(f)}const l=Math.hypot(m.x,m.y,m.z);if(l>1e-6)C.push({x:m.x/l,y:m.y/l,z:m.z/l});
  let b=C[0],bs=1e9,W=0;for(const f of F)W+=f.w;for(const h of C){let s=0;for(const f of F){const c=h.x*f.x+h.y*f.y+h.z*f.z;s+=f.w*(c>0?1.3-.35*c:1.3+.9*c*c)}s=s/W-.12*(h.x*u.fx+h.y*u.fy+h.z*u.fz);if(s<bs){bs=s;b=h}}return b}
 /* Take cover: the best friendly hull to hide behind, and whether it stands between this ship and a shooter. */
-function coverOf(B,u){let b=null,bs=-1e9;for(const o of B.u){if(!o.alive||o===u||o.side!=u.side||o.cls=='frt'||o.cls=='sed'||o.hp<o.maxHp*.3||(o.man&&o.man.k!='behind'))continue;if(!(HLEN[o.cls]>HLEN[u.cls]*1.15||o.cls=='brk'&&u.cls!='brk'))continue;const s=(o.cls=='brk'?120:0)+HLEN[o.cls]+(o.hp+o.sh)*.15-dist(o,u)*.6;if(s>bs){bs=s;b=o}}return b}
+function coverOf(B,u){let b=null,bs=-1e9;for(const o of B.u){if(!o.alive||o===u||o.side!=u.side||o.cls=='frt'||o.cls=='sed'||o.hp<o.maxHp*.3||(o.man&&o.man.k!='behind'))continue;if(!(HLEN[o.cls]>HLEN[u.cls]*1.15||o.cls=='brk'&&u.cls!='brk'))continue;const s=(o.cls=='brk'?120:0)+HLEN[o.cls]+(o.hp+o.sh)*.15-dist(o,u)*.6;if(s>bs){bs=s;b=o}}coverOf.s=bs;return b}
 function inShade(w,t,f){if(!w||!w.alive||w.emp>0)return false;const dx=t.x-f.x,dy=t.y-f.y,dz=t.z-f.z,k=((w.x-f.x)*dx+(w.y-f.y)*dy+(w.z-f.z)*dz)/(dx*dx+dy*dy+dz*dz||1);return k>.1&&k<.97&&Math.hypot(f.x+dx*k-w.x,f.y+dy*k-w.y,f.z+dz*k-w.z)<85}
 /* Give a ship a manoeuvre, or none. The first seconds run on a burn if one is ready. False: not possible now. */
 function setMan(B,u,k,id){if(!k){u.man=null;u.cov=0;return true}if(!u.alive||ESC(u.cls)||u.cls=='drd'||u.cls=='ftr'||!MAN[k])return false;const m={k,t:0,ph:'run',id:0};
- if(k=='cover'){const w=coverOf(B,u);if(!w)return false;m.w=w.id}
+ if(k=='cover'){m.w=coverAt(B,u);if(!m.w)return false}
  if(k=='flyby'&&u.manCd>0)return false;
  if(id)m.id=id;u.man=m;u.mv=null;u.hold=0;u.rel=1;u.cov=0;if(k!='cover'&&u.burnCd<=0){u.burn=3.5;u.burnCd=24}return true}
 /* A quiet corner to recharge in: far from every enemy, not too far to go, and not past their guns. */
@@ -532,6 +566,7 @@ function flyMan(B,u,tg,d,foes,dt){const m=u.man,c=CL[u.cls],ru=SR[u.cls]||6,rt=S
   const D=m.d,ps=(u.x-tg.x)*D[0]+(u.y-tg.y)*D[1]+(u.z-tg.z)*D[2];u.eva=c.mass>2?1.1:2.2;if(d<u.rng*1.1)u.vol=c.mass>2?1:1.5;
   if(ps>Math.min(u.rng*.75,rt+ru+95)||m.t>16){u.man={k:'behind',t:0,ph:'run',id:m.id,end:7};u.manCd=14;return null}
   let v;if(ps<-20){const gx=tg.x+m.o[0]+D[0]*40-u.x,gy=tg.y+m.o[1]+D[1]*40-u.y,gz=tg.z+m.o[2]+D[2]*40-u.z,q=Math.hypot(gx,gy,gz)||1;v=[gx/q,gy/q,gz/q]}else v=D.slice();return{v,b:1.6,n:0}}
+ if(m.k=='cover'&&m.w<0){const r=flyRock(B,u,foes);if(r!==1)return r}
  if(m.k=='cover'){let w=B.u[m.w-1];if(!w.alive||w.hp<w.maxHp*.2){w=coverOf(B,u);if(!w){setMan(B,u,null);return null}m.w=w.id}
   let x=0,y=0,z=0,s=0;for(const f of foes){if(f.cls=='ftr')continue;const k=1/(150+dist(f,u));x+=f.x*k;y+=f.y*k;z+=f.z*k;s+=k}if(!s)return{v:[0,0,0],b:1,n:1};x=w.x-x/s;y=w.y-y/s;z=w.z-z/s;const l=Math.hypot(x,y,z)||1,g=SR[w.cls]*(w.cls=='brk'?.5:.9)+ru+30,gx=w.x+x/l*g-u.x,gy=w.y+y/l*g-u.y,gz=w.z+z/l*g-u.z,q=Math.hypot(gx,gy,gz)||1,k=Math.min(1,q/40);m.ph=q<60?'sit':'run';u.cov=w.id;if(q<90)u.rcg=1;return{v:[gx/q*k,gy/q*k,gz/q*k],b:q>60?1.4:1,n:q<70?1:0}}
  /* break off */
@@ -545,8 +580,10 @@ function helm(u,tm,dt){const e=1-Math.exp(-dt*5);u.tr+=(clamp(u.pil.x,-1,1)*tm*1
 function aiMan(B,u,foes,al,tg,d){const c=CL[u.cls],big=al.filter(f=>f.cls!='ftr'&&!CL[f.cls].small),busy=big.filter(f=>f.man).length,h=u.hp/u.maxHp,s=u.maxSh?u.sh/u.maxSh:1;
  if(u.man){if(u.man.k=='cover'&&s>.8&&u.man.t>8)setMan(B,u,null);return}
  if(B.t<(u.mnT||0)||B.t<4||busy*2>=big.length||u.role=='esc'||u.emp>0)return;const go=(k,w)=>{if(setMan(B,u,k,k=='behind'||k=='flyby'?tg.id:0)){u.mnT=B.t+w;say(B,u,{behind:'GETTING BEHIND',flyby:'FLY-BY',cover:'TAKING COVER',off:'BREAKING OFF'}[k]);return true}};
+ /* a rock at most twice a fight, and not late, when shields no longer come back: hiding must not drag a fight out */
+ const rk=B.rocks.length&&B.t<140&&(u.cvN||0)<2;if(rk&&s<.3&&h>.2&&u.maxSh>35&&B.t-u.hitT<3&&Math.random()<.35&&coverAt(B,u)<0&&go('cover',45)){u.cvN=(u.cvN||0)+1;return}
  if(s<.12&&u.maxSh>35&&B.t-u.hitT<3&&h>.25&&go('off',55))return;
- if(h<.45&&s<.5&&B.t-u.hitT<3&&go('cover',25))return;
+ if(h<.45&&s<.5&&B.t-u.hitT<3&&(!B.rocks.length||coverAt(B,u)>0)&&go('cover',25))return;
  if(c.back||u.cls=='brk'||CL[tg.cls].small||d>u.rng*1.6)return;
  const pin=big.some(f=>f!==u&&!f.man&&f.tgt==tg.id);
  if(pin&&turnOf(CL[tg.cls])*(SR[tg.cls]+90)<u.spd*2.2&&Math.random()<.5&&go('behind',22))return;
@@ -557,7 +594,7 @@ function step(B,dt){if(B.over)return;B.t+=dt;
  const cen=a=>{if(!a.length)return null;const c={x:0,y:0,z:0};for(const u of a){c.x+=u.x/a.length;c.y+=u.y/a.length;c.z+=u.z/a.length}return c};
  const core=[0,1].map(s=>cen(sd[s].filter(u=>CL[u.cls].back))),lineC=[0,1].map(s=>cen(sd[s].filter(u=>!CL[u.cls].back&&!CL[u.cls].small))),flk=[0,1].map(s=>sd[s].filter(u=>u.flk));
  const wear=Math.max(0,1-Math.max(0,B.t-150)/150);
- const obst=hullBalls(al).concat(B.rocks||[]);
+ const obst=hullBalls(al).concat(B.rocks),RK=B.rocks.length>0;
  if(B.retreat>=0){B.retreat-=dt;if(B.retreat<=0){B.over='retreat';return}}
  for(const u of al){if(!u.alive)continue;const c=CL[u.cls];
   if(u.cls=='ftr'){u.life-=dt;if(u.life<=0){u.alive=false;u.gone=1;continue}}
@@ -573,17 +610,17 @@ function step(B,dt){if(B.over)return;B.t+=dt;
    if(u.wal<=0||u.emp>0){u.wal=0;u.sal=12+Math.min(28,u.eat||0);u.salT=0;say(B,u,u.eat?'RETURNING '+u.eat+' ROCKETS':'BROADSIDE')}}
   if(u.sal>0){u.salT-=dt;while(u.sal>0&&u.salT<=0){u.sal--;u.salT+=.065;const T=sd[1-u.side].filter(f=>f.alive&&dist(f,u)<520);if(!T.length)break;const g=T.find(f=>f.id==u.tgt&&u.sal%2)||pick(T.filter(f=>f.cls!='ftr').concat(T[0])),A=axes(u),a=R(-1,1)*52,b=R(-1,1)*22,x=u.x+u.fx*(40-Math.abs(a)*.4)+A.rx*a+A.ux*b,y=u.y+u.fy*(40-Math.abs(a)*.4)+A.ry*a+A.uy*b,z=u.z+u.fz*40+A.uz*b;
     B.proj.push({id:B.pid++,k:'rkt',side:u.side,x,y,z,vx:u.fx+A.rx*a*.008,vy:u.fy+A.ry*a*.008,vz:u.fz+b*.012,spd:200,v:320,turn:2.2,hp:1,tid:g.id,dmg:15*u.wm,ty:'exp',from:u,age:.2,life:3.2,lost:0});fxp(B,{x,y,z,r:6,life:.16,max:.16,side:u.side,type:'muz',k:'rkt'})}}
-  if(u.swp>0){u.swp-=dt;const a0=u.swA||0;u.swA=a0+dt*6.2832/3;for(const f of sd[1-u.side]){if(!f.alive||dist(f,u)>SP.lod.r||B.t<(f.swT||0))continue;let q=(Math.atan2(f.y-u.y,f.x-u.x)-a0)%Math.PI;if(q<0)q+=Math.PI;if(q<=u.swA-a0+.02){f.swT=B.t+.8;f.lit=B.t+8;hurt(B,f,95*u.wm,'lance','nrg',u)}}for(const p of B.proj)if(p.hp>0&&p.side!=u.side&&dist(p,u)<SP.lod.r){let q=(Math.atan2(p.y-u.y,p.x-u.x)-a0)%Math.PI;if(q<0)q+=Math.PI;if(q<=u.swA-a0+.05){p.hp=0;B.shotDown[u.side]++}}}
+  if(u.swp>0){u.swp-=dt;const a0=u.swA||0;u.swA=a0+dt*6.2832/3;for(const f of sd[1-u.side]){if(!f.alive||dist(f,u)>SP.lod.r||B.t<(f.swT||0)||u.lb&&u.lb.has(f.id))continue;let q=(Math.atan2(f.y-u.y,f.x-u.x)-a0)%Math.PI;if(q<0)q+=Math.PI;if(q<=u.swA-a0+.02){f.swT=B.t+.8;f.lit=B.t+8;hurt(B,f,95*u.wm,'lance','nrg',u)}}for(const p of B.proj)if(p.hp>0&&p.side!=u.side&&dist(p,u)<SP.lod.r){let q=(Math.atan2(p.y-u.y,p.x-u.x)-a0)%Math.PI;if(q<0)q+=Math.PI;if(q<=u.swA-a0+.05){p.hp=0;B.shotDown[u.side]++}}}
   if(u.cls=='drv'){u.hkT=Math.max(0,(u.hkT==null?3:u.hkT)-dt);if(u.hk){const g=B.u[u.hk.id-1];u.hk.t-=dt;const q=g?dist(u,g):0;if(!g||!g.alive||u.hk.t<=0||q>560||(u.emp>0&&u.hk.p<3))u.hk=null;
      else if(g.side!=u.side){const v=(CL[g.cls].mass>=8?9:44/Math.sqrt(CL[g.cls].mass||1))*u.hk.p,r=(SR[g.cls]||10)+SR.drv+34;g.hooked=B.t;if(q>r){const k=Math.min(q-r,v*dt)/q;g.x+=(u.x-g.x)*k;g.y+=(u.y-g.y)*k;g.z+=(u.z-g.z)*k}}
      else{const f=sd[1-u.side].filter(f=>f.alive).sort((a,b)=>dist(a,g)-dist(b,g))[0];g.towed=B.t;if(f){const l=dist(f,g)||1,k=42*dt/l;for(const o of [g,u]){o.x=clamp(o.x+(g.x-f.x)*k,-150,B.W+150);o.y=clamp(o.y+(g.y-f.y)*k,-150,B.H+150);o.z=clamp(o.z+(g.z-f.z)*k,-230,230)}}}}
-    else if(u.hkT<=0&&u.emp<=0){const F=sd[1-u.side].filter(f=>f.alive&&!CL[f.cls].small),sick=sd[u.side].find(o=>o.alive&&o!==u&&!CL[o.cls].small&&o.hp<o.maxHp*.35&&B.t-o.hullT<4&&dist(o,u)<330);let g=sick;if(!g){g=F.find(f=>f.id==(u.foc||u.tgt)&&dist(f,u)<330)||F.filter(f=>dist(f,u)<330).sort((a,b)=>dist(b,u)-dist(a,u))[0]}
+    else if(u.hkT<=0&&u.emp<=0){const F=sd[1-u.side].filter(f=>f.alive&&!CL[f.cls].small&&!(u.lb&&u.lb.has(f.id))),sick=sd[u.side].find(o=>o.alive&&o!==u&&!CL[o.cls].small&&o.hp<o.maxHp*.35&&B.t-o.hullT<4&&dist(o,u)<330);let g=sick;if(!g){g=F.find(f=>f.id==(u.foc||u.tgt)&&dist(f,u)<330)||F.filter(f=>dist(f,u)<330).sort((a,b)=>dist(b,u)-dist(a,u))[0]}
      if(g){u.hk={id:g.id,t:6,p:1};u.hkT=15;say(B,g,g.side==u.side?'IN TOW':'HARPOONED')}else u.hkT=.6}}
   u.burn=Math.max(0,u.burn-dt);u.burnCd=Math.max(0,u.burnCd-dt);u.flrCd=Math.max(0,u.flrCd-dt);
   if(!u.flrHold&&u.flrCd<=0)for(const p of B.proj)if(p.hp&&p.tid==u.id&&dist(p,u)<100){dropFlares(B,u);break}
   if(u.side==1&&u.burnCd<=0&&B.t-u.hullT<.5&&Math.random()<dt*.5){u.burn=3.5;u.burnCd=30}
   const foes=sd[1-u.side].filter(f=>f.alive);if(!foes.length)continue;
-  let tg=null,W=null,thr=false;
+  let tg=null,W=null,thr=false;if(RK)lookRocks(B,u,foes,dt);
   if(u.role=='esc'&&u.ward!=null){W=sd[u.side].find(o=>o.sid===u.ward&&o.alive&&o!==u)||null;
    if(W&&!u.foc){let bs=1e9;for(const f of foes){const q=dist(f,W);if(q<260){const sc=q*(f.tgt==W.id?.5:1);if(sc<bs){bs=sc;tg=f}}}thr=!!tg}}
   if(u.foc){const f=foes.find(f=>f.id==u.foc);if(f){tg=f;thr=true}else u.foc=0}
@@ -592,11 +629,12 @@ function step(B,dt){if(B.over)return;B.t+=dt;
     if(c.small&&fc.back)m=.55;else if(K_(u.cls)=='art')m=fc.small?2.2:fc.mass>=3?.7:1;
     if(f.cls=='ftr'&&!c.small)m*=2.4;if(f.cls=='lmp')m*=.82;if(f.man)m*=f.man.k=='off'?1.5:f.man.k=='behind'?1.35:1;if(!c.small&&sd[u.side].some(a=>a!==u&&a.tgt==f.id&&a.alive&&a.cls!='ftr'))m*=.68;m*=.72+.28*(f.hp+f.sh)/(f.maxHp+f.maxSh);if(B.t<(f.lit||0))m*=.85;
     if(c.small&&(f.flk||flk[f.side].some(k=>k.alive&&dist(k,f)<150)))m*=2.2;
-    if(f.id==u.tgt)m*=.75;
+    if(f.id==u.tgt)m*=.75;if(u.lb&&u.lb.has(f.id))m*=1.5;
     const sc=dist(u,f)*m;if(sc<bs){bs=sc;tg=f}}}
   if(u.spR&&(u.side==1||B.auto)&&(u.spT=(u.spT||R(0,.5))-dt)<0){u.spT=.5;if(wantSpecial(B,u,foes,sd[u.side].filter(f=>f.alive),tg,dist(u,tg))&&Math.random()<.45)useSpecial(B,u)}
   if(u.cls=='lng'){u.aimT=u.tgt==tg.id&&u.emp<=0?Math.min(6,(u.aimT||0)+dt):0}
   u.lamp=0;if(u.cls=='lmp'&&u.emp<=0&&dist(u,tg)<440){u.lamp=tg.id;tg.lit=Math.max(tg.lit||0,B.t+.25)}
+  u.blk=u.lb&&u.lb.get(tg.id)||null;u.blkT=u.blk?(u.blkT||0)+dt:0;
   u.tgt=tg.id;const d=dist(u,tg)||1,dx=(tg.x-u.x)/d,dy=(tg.y-u.y)/d,dz=(tg.z-u.z)/d;
   const ru=SR[u.cls]||6,O=u.role=='far'?'far':u.role=='close'?'close':u.rngO;
   let want=u.cls=='car'?u.rmax*.95:c.small?u.rng*.6:O=='close'?u.rng*.55:O=='far'?u.rmax*.93:u.rng*.75;if(!c.small)want+=(SR[tg.cls]||6)*.7+ru*.3;if(u.cls=='sci'&&O=='std')want=Math.max(want,270);
@@ -636,10 +674,12 @@ function step(B,dt){if(B.over)return;B.t+=dt;
    if(u.wing&&fm=='pincer'&&Math.abs(tg.x-u.x)>170){vy+=clamp((u.hy-u.y)/60,-1,1)*1.2;vz+=clamp((u.hz-u.z)/60,-1,1)*1.2}
    else if(u.cls!='ftr'&&fm=='sphere'&&!c.back&&k&&!u.foc){const q=dist(u,k);if(q>130){vx+=(k.x-u.x)/q*.5;vy+=(k.y-u.y)/q*.5;vz+=(k.z-u.z)/q*.5}}
    else if(!c.small)vz+=clamp((u.hz-u.z)/80,-1,1)*.1}
+  /* target behind a rock: go round it. Orders to hold, move or hide come first. */
+  if(u.blk&&u.blkT>.5&&!c.small&&!run&&!u.pil&&!u.mv&&!u.hold&&!ESC(u.cls)&&(u.cls!='brk'||u.blkT>4)&&!(W&&!thr)&&(!M0||u.man&&u.man.k=='behind'&&u.blkT>2)){const v=roundRock(u,u.blk,dx,dy,dz,d>want*.8?.5:0);vx=v[0];vy=v[1];vz=v[2];boost=1.35;trav=1;sway=0}
   /* allies keep a gap sized to both hulls */
   if(!u.pil)for(const o2 of sd[u.side]){if(o2===u||!o2.alive)continue;const q=dist(u,o2),m=(ru+(SR[o2.cls]||6))+(c.small||CL[o2.cls].small?40:B.t<3?25:u.man?20:75);if(q<m&&q>0){const k=(1-q/m)*(c.small?2.6:1.2);vx+=(u.x-o2.x)/q*k;vy+=(u.y-o2.y)/q*k;vz+=(u.z-o2.z)/q*k+(u.id>o2.id?.12:-.12)*k}}
   boost*=kE*(u.burn>0?1.75:1)*(u.od>0?1.7:1)*(u.emp>0?.12:1)*(u.sub.eng.o>0?.35:1)*(B.t-(u.hooked==null?-9:u.hooked)<.3?.35:1);
-  {const v=[vx,vy,vz];if(u.cls!='ftr')avoid(u,v,u.spd*boost,obst);if(!run)edgeTurn(B,u,v);vx=v[0];vy=v[1];vz=v[2]}
+  {const v=[vx,vy,vz];if(u.cls!='ftr')avoid(u,v,u.spd*boost,obst);else if(RK)avoid(u,v,u.spd*boost,B.rocks);if(!run)edgeTurn(B,u,v);vx=v[0];vy=v[1];vz=v[2]}
   const vl=Math.hypot(vx,vy,vz);if(vl>1){vx/=vl;vy/=vl;vz/=vl}
   u.trv=trav;const ez=k=>1-Math.exp(-dt*k);
   if(c.small){ /* small craft bank into their course */
@@ -666,7 +706,7 @@ function step(B,dt){if(B.over)return;B.t+=dt;
      if(!b)for(const f of foes)if(CL[f.cls].small){const q=dist(f,u);if(q<bs&&bears(u,A,T,(f.x-u.x)/q,(f.y-u.y)/q,(f.z-u.z)/q)){bs=q;b=f}}
      T.tg=0;if(!b){swing(T,u.fx,u.fy,u.fz,M.trv*.3*dt);continue}T.tg=1;
      const m0=mount(u,A,T.p[T.k%T.p.length]),vs=b.hp&&b.spd&&b.k?b.spd*.25:0,ex=b.x+(b.vx||0)*vs-m0[0],ey=b.y+(b.vy||0)*vs-m0[1],ez=b.z+(b.vz||0)*vs-m0[2],el=Math.hypot(ex,ey,ez)||1,off=swing(T,ex/el,ey/el,ez/el,M.trv*dt);
-     if(T.t<=0&&off<.08){T.t=M.cd;T.k++;T.rec=B.t;const ship=!b.k;
+     if(T.t<=0&&off<.08&&!(RK&&rockT(B,m0[0],m0[1],m0[2],b.x,b.y,b.z)<=1)){T.t=M.cd;T.k++;T.rec=B.t;const ship=!b.k;
       if(T.m=='pdl'){const hit=Math.random()<(ship?.5:.62);B.shots.push({x1:m0[0],y1:m0[1],z1:m0[2],x2:b.x+(hit?0:R(-8,8)),y2:b.y+(hit?0:R(-8,8)),z2:b.z+(hit?0:R(-8,8)),life:.16,max:.16,side:u.side,hit,kind:'pd'});if(hit){if(ship)hurt(B,b,4,'pd','nrg',u);else{b.hp--;if(b.hp<=0)B.shotDown[u.side]++}}}
       else{const x=b.x+R(-9,9),y=b.y+R(-9,9),z=b.z+R(-9,9);fxp(B,{x:m0[0]+T.ax*9,y:m0[1]+T.ay*9,z:m0[2]+T.az*9,r:4,life:.12,max:.12,side:u.side,type:'muz',k:'flak'});B.shots.push({x1:m0[0],y1:m0[1],z1:m0[2],x2:x,y2:y,z2:z,life:.12,max:.12,side:u.side,hit:1,kind:'flak'});
        for(const p of B.proj)if(p.hp>0&&p.side!=u.side&&Math.hypot(p.x-x,p.y-y,p.z-z)<32&&Math.random()<.6){p.hp-=2;if(p.hp<=0)B.shotDown[u.side]++}
@@ -674,7 +714,9 @@ function step(B,dt){if(B.over)return;B.t+=dt;
      continue}
    T.t-=rate;if(M.ammo&&T.am<=0&&T.t<-22){T.am=1}
    /* pick what this turret shoots at: the ship's target if it bears, else the closest thing that does */
-   T.chk-=dt;if(T.chk<=0){T.chk=.35;const ok=f=>{const q=dist(u,f);return q<M.rng+(SR[f.cls]||6)*.9+ru*.5&&bears(u,A,T,(f.x-u.x)/q,(f.y-u.y)/q,(f.z-u.z)/q)};let b=ok(tg)&&!(M.hp&&CL[tg.cls].small)?tg:null;if(!b){let bs=1e9;for(const f of foes){if(M.hp&&CL[f.cls].small)continue;const q=dist(u,f);if(q<bs&&ok(f)){bs=q;b=f}}}T.tg=b?b.id:0}
+   T.chk-=dt;if(T.chk<=0){T.chk=.35;const ok=f=>{const q=dist(u,f);return q<M.rng+(SR[f.cls]||6)*.9+ru*.5&&bears(u,A,T,(f.x-u.x)/q,(f.y-u.y)/q,(f.z-u.z)/q)};const mm=RK?mount(u,A,T.p[0]):null,see=f=>!mm||rockT(B,mm[0],mm[1],mm[2],f.x,f.y,f.z)>1;let b=ok(tg)&&!(M.hp&&CL[tg.cls].small)&&see(tg)?tg:null;if(!b){let bs=1e9;for(const f of foes){if(M.hp&&CL[f.cls].small)continue;const q=dist(u,f);if(q<bs&&ok(f)&&see(f)){bs=q;b=f}}}
+    /* nobody else in sight, or an order to kill this one: guns, but not missiles, shoot their way through a medium rock */
+    if((!b||b!==tg&&u.foc==tg.id)&&mm&&!M.hp&&ok(tg)&&!see(tg)&&!RKO.big)b=tg;T.tg=b?b.id:0}
    const E=T.tg?B.u[T.tg-1]:null,MR=M.rng+(E?(SR[E.cls]||6)*.9:0)+ru*.5;
    if(!E||!E.alive){T.beam=0;T.q.length=0;const v=T.mt=='f'?6:M.trv*.4;swing(T,u.fx,u.fy,u.fz,v*dt);continue}
    const m0=mount(u,A,T.p[T.k%T.p.length]),q=Math.hypot(E.x-m0[0],E.y-m0[1],E.z-m0[2])||1,tf=M.v?q/M.v:0;
@@ -684,7 +726,8 @@ function step(B,dt){if(B.over)return;B.t+=dt;
    const tol=Math.max(.03,(HW[E.cls]||8)/q*.8);
    if(M.dps){ /* beams: held on for a moment, following the turret as it tracks */
     if(T.beam>0){T.beam-=dt;const ex=m0[0]+T.ax*MR,ey=m0[1]+T.ay*MR,ez=m0[2]+T.az*MR;let hf=null,ht=2;for(const f of foes){if(!f.alive)continue;const s=segHit(f,m0[0],m0[1],m0[2],ex,ey,ez,1);if(s>=0&&s<ht){ht=s;hf=f}}
-      const k=hf?ht:1;T.ex=m0[0]+T.ax*MR*k;T.ey=m0[1]+T.ay*MR*k;T.ez=m0[2]+T.az*MR*k;T.eh=hf?1:0;T.acc=(T.acc||0)+dt;if(T.acc>.1){if(hf)hurt(B,hf,M.dps*u.wm*(M.s=='L'?aimK(u):1)*T.acc,M.k,M.ty,u,T.ex,T.ey,T.ez);T.acc=0}}
+      const rt=RK?rockT(B,m0[0],m0[1],m0[2],ex,ey,ez):2,ro=rt<ht?RKO:null;if(ro){hf=null;ht=rt}
+      const k=hf||ro?ht:1;T.ex=m0[0]+T.ax*MR*k;T.ey=m0[1]+T.ay*MR*k;T.ez=m0[2]+T.az*MR*k;T.eh=hf||ro?1:0;T.acc=(T.acc||0)+dt;if(T.acc>.1){if(hf)hurt(B,hf,M.dps*u.wm*(M.s=='L'?aimK(u):1)*T.acc,M.k,M.ty,u,T.ex,T.ey,T.ez);else if(ro)rockHit(B,ro,M.dps*u.wm*T.acc,M.k,T.ex,T.ey,T.ez);T.acc=0}}
     else if(T.t<=0&&off<tol&&q<MR){T.beam=M.on;T.t=M.cd;T.acc=0;T.k++;T.rec=B.t;if(K_(u.cls)=='art'&&M.s=='L'){u.ph='scoot';u.pt=M.on+2;u.oa=u.oa.map(v=>-v)}}
     continue}
    if(T.t<=0&&q<MR+20&&(off<tol||(M.hp&&off<1.2))&&(!M.ammo||T.am>0)&&!(M.hp&&u.mhold)){T.t=M.cd;if(M.ammo)T.am--;for(let i=0;i<M.num;i++)T.q.push(i*(M.gap||0));if(K_(u.cls)=='art'&&M.s=='L'){u.ph='scoot';u.pt=2.4;u.oa=u.oa.map(v=>-v)}if(!c.small&&!B.eng[u.side])B.eng[u.side]=B.t}
@@ -692,7 +735,8 @@ function step(B,dt){if(B.over)return;B.t+=dt;
    while(T.q.length&&T.q[0]<=0){T.q.shift();const m=mount(u,A,T.p[T.k%T.p.length]);T.k++;T.rec=B.t;
     const s=M.spr||0,ax=T.ax+R(-s,s),ay=T.ay+R(-s,s),az=T.az+R(-s,s),l=Math.hypot(ax,ay,az),bl=M.s=='S'?(c.mass>2?10:7):M.s=='M'?16:13,sx=m[0]+T.ax*bl,sy=m[1]+T.ay*bl,sz=m[2]+T.az*bl;
     if(M.k!='gat'||Math.random()<.35)fxp(B,{x:sx,y:sy,z:sz,r:{rail:20,plasma:14,slug:8,shell:4,pulse:5,gat:2.4,rkt:5,msl:6,trp:9}[M.k]||4,life:.16,max:.16,side:u.side,type:'muz',k:M.k});
-    if(M.k=='rail'){const ex=m[0]+ax/l*(M.rng+140),ey=m[1]+ay/l*(M.rng+140),ez=m[2]+az/l*(M.rng+140),H=[];for(const f of foes){if(!f.alive)continue;const t=segHit(f,m[0],m[1],m[2],ex,ey,ez,1);if(t>=0)H.push([t,f])}H.sort((a,b)=>a[0]-b[0]);
+    if(M.k=='rail'){let ex=m[0]+ax/l*(M.rng+140),ey=m[1]+ay/l*(M.rng+140),ez=m[2]+az/l*(M.rng+140);const H=[];if(RK){const t=rockT(B,m[0],m[1],m[2],ex,ey,ez);if(t<=1){ex=m[0]+(ex-m[0])*t;ey=m[1]+(ey-m[1])*t;ez=m[2]+(ez-m[2])*t;rockHit(B,RKO,M.dmg*u.wm,'rail',ex,ey,ez)}}
+      for(const f of foes){if(!f.alive)continue;const t=segHit(f,m[0],m[1],m[2],ex,ey,ez,1);if(t>=0)H.push([t,f])}H.sort((a,b)=>a[0]-b[0]);
       H.slice(0,3).forEach(([t,f],i)=>{hurt(B,f,M.dmg*u.wm*aimK(u)*Math.pow(.55,i),'rail',M.ty,u,m[0]+(ex-m[0])*t,m[1]+(ey-m[1])*t,m[2]+(ez-m[2])*t)});
       B.shots.push({x1:sx,y1:sy,z1:sz,x2:ex,y2:ey,z2:ez,life:.6,max:.6,side:u.side,hit:H.length?1:0,kind:'rail'})}
     else B.proj.push({id:B.pid++,k:M.k,side:u.side,x:sx,y:sy,z:sz,vx:M.hp?ax/l*.6+A.ux*(T.mt=='d'?-.5:.5):ax/l,vy:M.hp?ay/l*.6+A.uy*(T.mt=='d'?-.5:.5):ay/l,vz:M.hp?az/l*.6+A.uz*(T.mt=='d'?-.5:.5):az/l,spd:M.hp?M.v*.35:M.v,v:M.v,turn:M.turn||0,hp:M.hp||0,tid:M.hp?E.id:0,dmg:M.dmg*u.wm*(M.s=='L'?aimK(u):1),ty:M.ty,from:u,age:0,life:M.hp?M.rng/M.v*2.2:(MR*1.25)/M.v,lost:M.hp&&E.ecm&&Math.random()<.33})}}
@@ -700,7 +744,7 @@ function step(B,dt){if(B.over)return;B.t+=dt;
   if(u.cls=='sci'){u.auxT-=dt;if(u.auxT<=0){u.auxT=3.5;let b=null,br=.97;for(const o of sd[u.side])if(o.alive&&o.maxSh>0&&o.sh/o.maxSh<br&&dist(o,u)<380){br=o.sh/o.maxSh;b=o}
    if(b){b.sh=Math.min(b.maxSh,b.sh+8*wear+1);B.shots.push({x1:u.x,y1:u.y,z1:u.z,x2:b.x,y2:b.y,z2:b.z,life:.5,max:.5,side:2,hit:1,kind:'heal'})}}}
  }
- unstick(al,dt);
+ unstick(al,dt);if(RK)rockPush(B,al,dt);
  /* ---- projectiles: everything flies on its own and hits only what it touches ---- */
  for(const p of B.proj){p.life-=dt;p.age+=dt;if(p.life<=0||(p.v&&p.turn&&p.hp<=0)){if(p.turn){fxp(B,{x:p.x,y:p.y,z:p.z,r:p.k=='trp'?16:8,life:.35,max:.35,side:p.side,type:'hit',k:'rkt'})}p.life=0;continue}
   if(p.turn){ /* missile: cold launch, light up, steer with a limited turn rate, lead a little */
@@ -711,6 +755,7 @@ function step(B,dt){if(B.over)return;B.t+=dt;
    else if(p.age<=.35){const f=Math.exp(-dt*1.5);p.vx*=f;p.vy*=f;p.vz*=f}}
   const nx=p.x+p.vx*p.spd*dt,ny=p.y+p.vy*p.spd*dt,nz=p.z+p.vz*p.spd*dt;let hf=null,ht=2;
   for(const f of sd[1-p.side]){if(!f.alive)continue;const t=segHit(f,p.x,p.y,p.z,nx,ny,nz,p.k=='plasma'?7:p.turn?3:1);if(t>=0&&t<ht){ht=t;hf=f}}
+  if(B.rocks.length){const t=rockT(B,p.x,p.y,p.z,nx,ny,nz);if(t<ht&&t<=1){rockHit(B,RKO,p.dmg,p.k,p.x+(nx-p.x)*t,p.y+(ny-p.y)*t,p.z+(nz-p.z)*t);p.life=0;continue}}
   if(hf){const hx=p.x+(nx-p.x)*ht,hy=p.y+(ny-p.y)*ht,hz=p.z+(nz-p.z)*ht;
    hurt(B,hf,p.dmg,p.k,p.ty,p.from,hx,hy,hz);if(p.k=='plasma'||p.k=='trp')for(const f of sd[1-p.side])if(f.alive&&f!==hf&&Math.hypot(f.x-hx,f.y-hy,f.z-hz)<60)hurt(B,f,p.dmg*.35,p.k,p.ty,p.from);p.life=0;continue}
   p.x=nx;p.y=ny;p.z=nz}
@@ -724,7 +769,7 @@ function step(B,dt){if(B.over)return;B.t+=dt;
  const liv=s=>B.u.some(u=>u.alive&&u.side==s&&u.cls!='ftr'&&!ESC(u.cls));
  if(!liv(0))B.over='lose';else if(!liv(1))B.over='win';
 }
-function simOne(mine,foes,f,ef,auto,dt){dt=dt||.1;const B=mkBattle(mine,foes,f,ef);B.auto=auto==null?1:auto;while(!B.over&&B.t<360)step(B,dt);return simRes(B)}
+function simOne(mine,foes,f,ef,auto,dt,field){dt=dt||.1;const B=mkBattle(mine,foes,f,ef,field);B.auto=auto==null?1:auto;while(!B.over&&B.t<360)step(B,dt);return simRes(B)}
 const simRes=B=>({w:B.over=='win'?1:0,l:B.u.filter(u=>u.side==0&&!u.alive&&u.cls!='ftr'&&!ESC(u.cls)).length,t:B.t});
 //#ENDSIM
 
@@ -943,11 +988,15 @@ for(const t of ['pointerdown','keydown'])document.addEventListener(t,()=>SND.wak
 document.addEventListener('input',e=>{if(e.target.classList.contains('vol')){SND.setVol(+e.target.value);document.querySelectorAll('[data-a=snd]').forEach(b=>{b.innerHTML=ic(SND.on?'snd':'mute');b.classList.toggle('on',!!SND.on)})}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)SND.hush()});
 document.addEventListener('keydown',e=>{if(e.key.toLowerCase()=='m'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!/INPUT|TEXTAREA/.test(e.target.tagName)){SND.toggle();sndUI()}});
+/* Which fights happen among rocks. */
+/* Asteroids lie in belts, at ore bodies and around raider dens and outposts. The place sets the seed: same place, same rocks. */
+function rockField(){const s=cur(),p=bodyAt();if(!p)return null;const n=p.t=='belt'||s.type=='belt'&&atF()?[2,4]:p.poi=='outpost'||s.type=='den'&&atF()?[2,2]:p.poi=='ore'?[1,3]:null;return n&&{s:(p.sd||1)+s.id*131+G.pos*17,n}}
 function startBattle(enemy,ctx){stopRoute();const mine=G.fleet.slice();
  if(G.missions.some(m=>m.type=='escort'))mine.push({id:'frt',cls:'frt',name:'Freighter',hp:null});if(G.seed)mine.push(seedShip());
  const eb=enemy.some(e=>CL[e.cls].back),eform=pick((eb?['line','sphere','wedge']:['line','wedge','pincer']).filter(f=>!formOK(f,enemy)));
  if(!FORM[G.form]||formOK(G.form,mine))G.form='line';
- const bt=BT={mine,eform,B:mkBattle(mine,enemy,G.form,eform),ctx,enemy,speed:1,paused:false,done:false,last:0,phase:'deploy',sel:'all',free:false,alt:0,hot:[],fc:{},hov:null,hovU:0,fdt:0,chase:CAMON,ui:0};MODE='battle';
+ const field=ctx.field===undefined?rockField():ctx.field;
+ const bt=BT={mine,eform,field,B:mkBattle(mine,enemy,G.form,eform,field),ctx,enemy,speed:1,paused:false,done:false,last:0,phase:'deploy',sel:'all',free:false,alt:0,hot:[],fc:{},hov:null,hovU:0,fdt:0,chase:CAMON,ui:0};MODE='battle';
  openSheet(`<div class="bthead"><h2>${ctx.title}</h2><span class="row"><span id="btStat"></span><span class="sndw">${sndCtl()}</span><button class="btn sm" data-a="fs" id="fsBtn" title="Fullscreen">${ic('fs')}</button></span></div><div class="bwrap"><canvas id="bc3"></canvas><canvas id="bc" aria-label="Battle view. Drag to orbit, tap ships to command them. Pinch to zoom."></canvas><div id="helm"></div></div><div id="btCtl"></div>`);
  $('#sheet').classList.add('full');$('#modal').classList.add('full');SND.setMode('fight');SND.play('alarm',{ui:1});
  R3=init3();if(R3){try{dressSky(R3.bd)}catch(e){}}else $('#bc3').remove();
@@ -977,9 +1026,9 @@ const FCN=40;
 function fcNext(bt){let b=null,bs=1e9;for(const f in FORM){if(formOK(f,bt.mine))continue;for(const a of [0,1]){const n=((a?bt.fs:bt.fc)[f]||{n:0}).n+((bt.due||{})[f+a]||0),q=n*(f==G.form?1:2.5)+(f==G.form?0:4)+a;if(n<FCN&&q<bs){bs=q;b=[f,a]}}}return b}
 function fcPut(bt,f,a,r){const S=a?bt.fs:bt.fc,c=S[f]=S[f]||{w:0,l:0,t:0,n:0};c.w+=r.w;c.l+=r.l;c.t+=r.t;c.n++;if(BT===bt&&bt.phase=='deploy')fcShow()}
 function runForecast(bt){const live=()=>BT===bt&&bt.phase=='deploy';bt.fs={};bt.due={};let ok=false;
- const slices=()=>{if(!live())return;let J=fcNext(bt),B=null;const go=()=>{if(!live())return;const t0=performance.now();if(!B){J=fcNext(bt);if(!J)return;B=mkBattle(bt.mine,bt.enemy,J[0],bt.eform);B.auto=J[1]}let g=0;while(!B.over&&B.t<360&&g++<400&&performance.now()-t0<5)step(B,.1);if(B.over||B.t>=360){fcPut(bt,...J,simRes(B));B=null}setTimeout(go,10)};go()};
- try{const src=[...document.scripts].map(s=>s.textContent).find(t=>t.includes('//#'+'SIM'));const url=URL.createObjectURL(new Blob([src.split('//#'+'SIM')[1].split('//#'+'ENDSIM')[0]+';onmessage=e=>{const [m,n,f,ef,a]=e.data;postMessage([f,a,simOne(m,n,f,ef,a,.05)])}'],{type:'text/javascript'}));
-  const W=[];const stop=()=>{for(const w of W)w.terminate();W.length=0;URL.revokeObjectURL(url)},ask=w=>{if(!live())return stop();const J=fcNext(bt);if(!J){w.idle=1;if(W.every(x=>x.idle))stop();return}bt.due[J[0]+J[1]]=(bt.due[J[0]+J[1]]||0)+1;w.postMessage([bt.mine,bt.enemy,J[0],bt.eform,J[1]])};
+ const slices=()=>{if(!live())return;let J=fcNext(bt),B=null;const go=()=>{if(!live())return;const t0=performance.now();if(!B){J=fcNext(bt);if(!J)return;B=mkBattle(bt.mine,bt.enemy,J[0],bt.eform,bt.field);B.auto=J[1]}let g=0;while(!B.over&&B.t<360&&g++<400&&performance.now()-t0<5)step(B,.1);if(B.over||B.t>=360){fcPut(bt,...J,simRes(B));B=null}setTimeout(go,10)};go()};
+ try{const src=[...document.scripts].map(s=>s.textContent).find(t=>t.includes('//#'+'SIM'));const url=URL.createObjectURL(new Blob([src.split('//#'+'SIM')[1].split('//#'+'ENDSIM')[0]+';onmessage=e=>{const [m,n,f,ef,a,r]=e.data;postMessage([f,a,simOne(m,n,f,ef,a,.05,r)])}'],{type:'text/javascript'}));
+  const W=[];const stop=()=>{for(const w of W)w.terminate();W.length=0;URL.revokeObjectURL(url)},ask=w=>{if(!live())return stop();const J=fcNext(bt);if(!J){w.idle=1;if(W.every(x=>x.idle))stop();return}bt.due[J[0]+J[1]]=(bt.due[J[0]+J[1]]||0)+1;w.postMessage([bt.mine,bt.enemy,J[0],bt.eform,J[1],bt.field])};
   bt.fcStop=stop;for(let i=0;i<((navigator.hardwareConcurrency||2)>3?2:1);i++){const w=new Worker(url);W.push(w);w.onmessage=e=>{ok=true;const [f,a,r]=e.data;bt.due[f+a]--;if(live())fcPut(bt,f,a,r);ask(w)};w.onerror=()=>{if(!ok&&W.length){stop();bt.due={};slices()}};ask(w)}
   setTimeout(()=>{if(!ok&&W.length&&live()){stop();bt.due={};slices()}},6000)
  }catch(e){slices()}}
@@ -998,7 +1047,9 @@ const squad=id=>{const u=BT.B.u[id-1];return u&&u.cls=='int'?BT.B.u.filter(x=>!x
 const groups=a=>{const n=a.filter(u=>u.cls=='int'),o=[];for(const u of a){if(u.cls!='int')o.push([u]);else if(u===n[0])o.push(n)}return o};
 function selShip(id,add){const s=Array.isArray(BT.sel)?BT.sel:[],q=squad(id);if(add)BT.sel=s.includes(id)?s.filter(x=>!q.includes(x)):s.concat(q);else BT.sel=q.length&&s.length==q.length&&q.every(x=>s.includes(x))?'all':q;if(!BT.sel.length)BT.sel='all'}
 function centroid(a){const c={x:0,y:0,z:0};for(const u of a){c.x+=u.x/a.length;c.y+=u.y/a.length;c.z+=u.z/a.length}return c}
-function applyMove(path,hoa,k){const m=members();if(!m.length)return;const c=centroid(m);for(const u of m){u.mv=path.map(p=>({x:clamp(p.x+(u.x-c.x)*k,-150,1150),y:clamp(p.y+(u.y-c.y)*k,-150,710),z:clamp(p.z+(u.z-c.z)*k,-235,235)}));u.man=null;u.hold=0;u.hoa=hoa}BT.free=false}
+/* A destination inside or right beside a rock is moved out to where the ship can actually stop. */
+function rockFree(u,p){for(const o of BT.B.rocks){const g=o.r+(SR[u.cls]||6)*.6+24,q=dist(p,o);if(q<g){const k=g/(q||1);p.x=o.x+(q?p.x-o.x:1)*k;p.y=o.y+(p.y-o.y)*k;p.z=clamp(o.z+(p.z-o.z)*k,-235,235)}}return p}
+function applyMove(path,hoa,k){const m=members();if(!m.length)return;const c=centroid(m);for(const u of m){u.mv=path.map(p=>rockFree(u,{x:clamp(p.x+(u.x-c.x)*k,-150,1150),y:clamp(p.y+(u.y-c.y)*k,-150,710),z:clamp(p.z+(u.z-c.z)*k,-235,235)}));u.man=null;u.hold=0;u.hoa=hoa}BT.free=false}
 /* One card per ship: type, name, bars, weapons and its special. The live parts are refreshed by liveCards(), not rebuilt. */
 function shipCards(){const all=BT.B.u.filter(u=>u.side==0&&u.cls!='ftr'),sel=members(),G_=groups(all);
  return `<div class="scards">${G_.map((g,i)=>`<div class="scw">${g.length<2?card(g[0],i):`<button class="scard squad ${sel.includes(g[0])?'on':''}" data-a="ship" data-v="${g[0].id}" title="Interceptor squad: one order, one special. Key ${i+1}"><span class="sico">${ic('int')}</span><span class="scb"><span class="schead"><b>Squad of ${g.length}</b><i>${i+1}</i></span>${g.map(u=>`<span class="sqm" id="sc${u.id}" title="${u.name}"><span class="sbar sh"><u></u></span><span class="sbar hp"><u></u></span><span class="sstat"></span></span>`).join('')}</span></button>`}${spBtn(g)}</div>`).join('')}</div>`}
@@ -1010,12 +1061,12 @@ function liveCards(){const B=BT.B;for(const u of B.u){if(u.side||u.cls=='ftr')co
   const st=[];if(!u.alive)st.push(ic('lair','red'));else{if(u.sub.eng.o>0)st.push(`<span class="red" title="Engines out">${ic('eng')}${Math.ceil(u.sub.eng.o)}</span>`);if(u.sub.shd.o>0)st.push(`<span class="red" title="Shields out">${ic('sh')}${Math.ceil(u.sub.shd.o)}</span>`);if(u.emp>0)st.push(`<span class="red" title="Shut down by EMP">${ic('emp')}${Math.ceil(u.emp)}</span>`);if(u.burn>0)st.push(`<span class="amb">${ic('burn')}</span>`);if(u.pil)st.push(`<span class="amb" title="You are flying this ship">${ic('helm')} You</span>`);else if(u.man)st.push(`<span class="amb" title="${MANU[u.man.k].n}">${ic(MANU[u.man.k].i)}</span>`);else if(u.mv)st.push(ic('fly'));else if(u.hold)st.push(ic('hold'));if(u.foc){const f=B.u[u.foc-1];if(f&&f.alive)st.push(`<span class="red" title="Attacking ${f.name}">${ic('atk')}${ic(f.cls)}</span>`)}}
   const h=st.join(''),q=el.querySelector('.sstat');if(q.dataset.h!=h){q.dataset.h=h;q.innerHTML=h}}
  for(const u of B.u){if(u.side||!SP[u.cls])continue;const b=document.getElementById('sp'+u.id);if(!b)continue;const g=u.cls=='int'?B.u.filter(x=>!x.side&&x.cls=='int'):[u];b.disabled=!g.some(x=>x.spR&&x.alive&&x.emp<=0);b.classList.toggle('used',!g.some(x=>x.spR));b.classList.toggle('live',g.some(x=>x.cast>0||x.od>0||x.bul>0||x.wal>0))}
- const m=members();for(const k in MANU){const b=document.getElementById('mn'+k);if(!b)continue;const on=m.length&&m.every(u=>u.man&&u.man.k==k),cd=k=='flyby'&&!on&&m.length?Math.min(...m.map(u=>u.manCd||0)):0;b.classList.toggle('on',!!on);b.disabled=!m.length||cd>0||(k=='cover'&&!on&&!m.some(u=>coverOf(B,u)));const t=cd>0?Math.ceil(cd)+' s':MANU[k].n,q=b.querySelector('span');if(q.textContent!=t)q.textContent=t}
+ const m=members();for(const k in MANU){const b=document.getElementById('mn'+k);if(!b)continue;const on=m.length&&m.every(u=>u.man&&u.man.k==k),cd=k=='flyby'&&!on&&m.length?Math.min(...m.map(u=>u.manCd||0)):0;b.classList.toggle('on',!!on);b.disabled=!m.length||cd>0||(k=='cover'&&!on&&!m.some(u=>coverAt(B,u)));const t=cd>0?Math.ceil(cd)+' s':MANU[k].n,q=b.querySelector('span');if(q.textContent!=t)q.textContent=t}
  if(BT.fly){const u=B.u[BT.fly-1],q=$('#hThr');if(q&&u&&u.pil)q.style.height=clamp(u.pil.t,0,1)*100+'%'}}
 /* The four manoeuvres. Keys Q W E T. */
 const MANU={behind:{n:'Get behind',i:'behind',k:'Q',d:'Swing round the target to its weak stern, where hits count double. Works best on big, slow ships that somebody else keeps busy.'},
  flyby:{n:'Fly-by',i:'flyby',k:'W',d:'Burn close past the target. Frigate-sized and smaller ships are hard to hit and fire half again as fast on the way. Best with short guns, about every fifteen seconds.'},
- cover:{n:'Take cover',i:'cover',k:'E',d:'Fall in behind a bigger friend, who catches more than half of every hit meant for you. Shields and hull recover a little there, so a damaged ship stays in the fight.'},
+ cover:{n:'Take cover',i:'cover',k:'E',d:'Fall in behind a bigger friend, who catches more than half of every hit meant for you. Shields and hull recover a little there, so a damaged ship stays in the fight. A rock works too: it stops everything, and the ship comes back once its shields are up.'},
  off:{n:'Break off',i:'brkoff',k:'T',d:'Turn and run, refill the shields and patch the hull out of reach, then come back without being told. Shows your stern on the way out, and your friends are one ship short.'}};
 function orderRow(){const m=members(),n=m.length,same=(f,v)=>n&&m.every(u=>f(u)==v),grp=(t,a,f,o)=>`<div class="og"><i>${t}</i><div class="seg">${o.map(([k,i,l,h])=>ib(a,k,i,l,h,{c:'sm '+(same(f,k)?'on':''),off:!n})).join('')}</div></div>`,g=groups(m);
  const B=BT.B,fight=BT.phase=='fight',who=BT.sel=='all'||n==mineAll().length?'All ships':g.length==1?(g[0].length>1?'Squad':CL[g[0][0].cls].n):n?g.length+' ships':'Nobody',S=BT.speed,nx=S==1?3:S==3?.5:1;
@@ -1038,7 +1089,7 @@ const FD={line:[[15,4],[15,10],[15,16],[7,7],[7,13]],wedge:[[18,10],[13,5],[13,1
 const fdia=k=>`<svg class="fd" viewBox="0 0 24 20" aria-hidden="true">${FD[k].map(([x,y])=>`<path d="M${x+3} ${y}l-5 2.200 1.200-2.200L${x-2} ${y-2.2}z"/>`).join('')}</svg>`;
 function renderBtCtl(){const el=$('#btCtl');if(!el||BT.done)return;const top=el.scrollTop;
  if(BT.phase=='deploy'){const f=G.form;
-  el.innerHTML=`<div class="forms"><button class="btn pri go" data-a="fight">${ic('atk')}<span>Engage</span></button>${Object.keys(FORM).map(k=>{const no=formOK(k,BT.mine);return `<button class="fcard ${f==k?'on':''}" data-a="form" data-v="${k}" title="${no?'Not available: '+no:FORM[k].d}" ${no?'disabled':''}>${fdia(k)}<span><b>${FORM[k].n}</b><span class="row" id="fc-${k}">${no?ic('lock'):fcCell(k)}</span></span></button>`}).join('')}<span class="fcard foe2" title="Enemy formation: ${FORM[BT.eform].n}">${fdia(BT.eform)}<span><b class="red">Enemy</b><span class="dim">${FORM[BT.eform].n}</span></span></span></div><p class="intel fcl" id="fcLine">${fcLine()}</p><p class="intel">${intel(BT.enemy)}</p>${shipCards()}${orderRow()}`}
+  el.innerHTML=`<div class="forms"><button class="btn pri go" data-a="fight">${ic('atk')}<span>Engage</span></button>${Object.keys(FORM).map(k=>{const no=formOK(k,BT.mine);return `<button class="fcard ${f==k?'on':''}" data-a="form" data-v="${k}" title="${no?'Not available: '+no:FORM[k].d}" ${no?'disabled':''}>${fdia(k)}<span><b>${FORM[k].n}</b><span class="row" id="fc-${k}">${no?ic('lock'):fcCell(k)}</span></span></button>`}).join('')}<span class="fcard foe2" title="Enemy formation: ${FORM[BT.eform].n}">${fdia(BT.eform)}<span><b class="red">Enemy</b><span class="dim">${FORM[BT.eform].n}</span></span></span></div><p class="intel fcl" id="fcLine">${fcLine()}</p><p class="intel">${intel(BT.enemy)}</p>${BT.B.rocks.length?`<p class="intel"><b class="amb">Asteroids.</b> Rocks stop shots, beams and missiles, for both sides. Small ones break under fire, big ones do not.</p>`:''}${shipCards()}${orderRow()}`}
  else el.innerHTML=shipCards()+orderRow();
  el.scrollTop=top;liveCards();helmUI()}
 function frame(ts){if(!BT||BT.done)return;const dt=Math.min(.05,(ts-(BT.last||ts))/1000);BT.last=ts;
@@ -1745,7 +1796,7 @@ function glyph(x,u){x.save();x.translate(u.x,u.y);x.rotate(u.ang);x.scale(1.4,1.
 function drawBattle(){if(!BT)return;if(R3)return draw3();const c=$('#bc');if(!c)return;const r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1,w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);if(c.width!=w||c.height!=h){c.width=w;c.height=h}
  const x=c.getContext('2d'),B=BT.B,k=w/1000;x.setTransform(k,0,0,k,0,0);x.fillStyle='#0a2342';x.fillRect(0,0,1000,560);
  for(const s of B.shots){x.globalAlpha=clamp(s.life/s.max,0,1)*(s.hit?1:.45);x.strokeStyle=COL[s.side];x.lineWidth=s.kind=='rail'?3:1;x.beginPath();x.moveTo(s.x1,s.y1);x.lineTo(s.x2,s.y2);x.stroke()}
- x.globalAlpha=1;for(const j of B.proj){x.fillStyle=COL[j.side];x.fillRect(j.x-1.5,j.y-1.5,3,3)}
+ x.globalAlpha=1;x.fillStyle='#4a525e';for(const o of B.rocks){x.beginPath();x.arc(o.x,o.y,o.r,0,7);x.fill()}for(const j of B.proj){x.fillStyle=COL[j.side];x.fillRect(j.x-1.5,j.y-1.5,3,3)}
  for(const u of B.u){if(!u.alive)continue;glyph(x,u);
   if(u.cls!='ftr'){const bw=Math.max(18,CL[u.cls].mass*6+12),by=u.y-(u.cls=='drd'?26:17);x.fillStyle='rgba(230,240,250,.2)';x.fillRect(u.x-bw/2,by,bw,2.5);x.fillStyle='#e6f0fa';x.fillRect(u.x-bw/2,by,bw*clamp(u.hp/u.maxHp,0,1),2.5);
    if(u.maxSh){x.fillStyle='#7fe3c4';x.fillRect(u.x-bw/2,by-3.5,bw*clamp(u.sh/u.maxSh,0,1),2)}}
@@ -1885,7 +1936,7 @@ function nextStep(){const s=cur(),near=G.sys.filter(x=>x.type=='base'&&x.known).
  if(m.to==G.cur){const i=s.pl.findIndex((p,i)=>mAt(m,s,i));if(i>=0&&i!=G.pos)return{i:m.type,t:`${MT2[m.type]} ${bName(s,i)}. It is in this system.`,a:'fly',v:i,l:'Fly'}}
  return{i:m.type,t:`Contract: ${MT2[m.type].toLowerCase()} ${misTo(m)}.`,a:'plot',v:m.to,l:m.to==G.sel?'':'Show'}}
 /* Short illustrated guide. */
-function guide(){MODE='pick';const C=[['goal','Your goal',SIDE[G.fa||0].g],['jump','Travel','Click a star, then Jump. It costs fuel and days. Click a planet to fly there for free.'],['list','Earn','Take contracts at starbases and colonies. Up to three at once. The × drops one you no longer want.'],['crew','Crew','Every ship needs people. No free crew means no new ship. Lost ships cost you their crew.'],['dock','Starbase','Buy ships, repair, change guns and research. Your fleet is always on the left.'],['atk','Battle','Ships fight on their own. Click one to give it orders, click an enemy to attack it. Space pauses.'],['behind','The stern is weak','A hit from behind does double damage and half of it slips past the shield. Hits on the side do a third more. Ships keep their bow to the enemy, so you have to earn it.'],['flyby','Manoeuvres','Get behind big slow ships. Fly past them with short guns. Take cover behind a bigger friend. Break off to refill your shields. Keys Q, W, E, T.'],['helm','Fly one yourself','Press Follow, then Fly this ship. Steer with A and D, climb with the arrows, set speed with W and S. The guns fire by themselves. A ship you fly is faster and harder to hit.'],['nova','Specials','Each ship has one big move per battle. Save it for the right moment, then click it or press R.'],['nrg','Lasers strip shields','Energy weapons are great against shields and weak on hull.'],['kin','Cannons break hull','Kinetic guns and rockets tear up hull once the shield is down.'],['fuel','Free fuel','Gas giants refill your tanks. Look for the fuel drop next to a planet.'],['form','Formation','Decide who flies in front. Tough ships first, long guns at the back.'],['warn','Danger','More amber dots mean harder enemies. Compare strengths before you engage, and retreat if it goes badly.']];
+function guide(){MODE='pick';const C=[['goal','Your goal',SIDE[G.fa||0].g],['jump','Travel','Click a star, then Jump. It costs fuel and days. Click a planet to fly there for free.'],['list','Earn','Take contracts at starbases and colonies. Up to three at once. The × drops one you no longer want.'],['crew','Crew','Every ship needs people. No free crew means no new ship. Lost ships cost you their crew.'],['dock','Starbase','Buy ships, repair, change guns and research. Your fleet is always on the left.'],['atk','Battle','Ships fight on their own. Click one to give it orders, click an enemy to attack it. Space pauses.'],['behind','The stern is weak','A hit from behind does double damage and half of it slips past the shield. Hits on the side do a third more. Ships keep their bow to the enemy, so you have to earn it.'],['flyby','Manoeuvres','Get behind big slow ships. Fly past them with short guns. Take cover behind a bigger friend or a rock. Break off to refill your shields. Keys Q, W, E, T.'],['belt','Asteroids','Belts, ore bodies and raider nests have rocks in the way. They stop every shot, so fly round them or hide behind them. Medium ones break.'],['helm','Fly one yourself','Press Follow, then Fly this ship. Steer with A and D, climb with the arrows, set speed with W and S. The guns fire by themselves. A ship you fly is faster and harder to hit.'],['nova','Specials','Each ship has one big move per battle. Save it for the right moment, then click it or press R.'],['nrg','Lasers strip shields','Energy weapons are great against shields and weak on hull.'],['kin','Cannons break hull','Kinetic guns and rockets tear up hull once the shield is down.'],['fuel','Free fuel','Gas giants refill your tanks. Look for the fuel drop next to a planet.'],['form','Formation','Decide who flies in front. Tough ships first, long guns at the back.'],['warn','Danger','More amber dots mean harder enemies. Compare strengths before you engage, and retreat if it goes badly.']];
  openSheet(`<div class="row" style="justify-content:space-between"><h2>How to play</h2><button class="btn pri" data-a="close">Got it</button></div><div class="cards gd">${C.map(([i,t,d])=>`<div class="card"><span class="big">${ic(i)}</span><span><b>${t}</b><p>${d}</p></span></div>`).join('')}</div>`)}
 let TH=null,FE=null;
 /* ---------- formation editor: place each ship, set its height and its role ---------- */
@@ -2052,7 +2103,7 @@ const ACT={
  engage(k){engage(k)},
  scan(){const s=cur();if(!has('sci'))return;if(s.type=='anomaly'&&!s.done&&atF())scanAnomaly(s);const m=G.missions.find(m=>m.type=='survey'&&mAt(m,s,G.pos));if(m)finish(m)},
  beacon(){G.fuel+=10;G.day+=12;log('A passing tanker answered the beacon. +10 fuel, 12 days lost.')},
- form(v){if(!BT||BT.phase!='deploy'||!FORM[v]||formOK(v,BT.mine))return;G.form=v;BT.B=mkBattle(BT.mine,BT.enemy,v,BT.eform);save();renderBtCtl()},
+ form(v){if(!BT||BT.phase!='deploy'||!FORM[v]||formOK(v,BT.mine))return;G.form=v;BT.B=mkBattle(BT.mine,BT.enemy,v,BT.eform,BT.field);save();renderBtCtl()},
  sel(v){BT.sel=v=='none'?null:v;renderBtCtl()},
  ship(v,e){const id=+v;selShip(id,e&&(e.shiftKey||e.ctrlKey||e.metaKey));renderBtCtl()},
  go(){members().forEach(u=>{u.mv=null;u.man=null;u.hold=0;u.rel=1;u.foc=0});renderBtCtl()},
