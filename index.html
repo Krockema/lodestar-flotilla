@@ -183,7 +183,7 @@ const P2={};function icDraw(x,n,X,Y,s,col){const p=IC[n]||IC.unk,f=p[0]=='#',q=P
 /* icon chip with value; the title carries the explanation */
 const chip=(i,v,t,c)=>`<span class="chip ${c||''}" title="${t||''}">${ic(i)}${v===''||v==null?'':`<b>${v}</b>`}</span>`;
 const ib=(a,v,i,l,t,o)=>{o=o||{};return `<button class="btn ib ${o.c||''}" data-a="${a}" ${v==null?'':`data-v="${v}"`} ${o.id?`id="${o.id}"`:''} title="${t||l||''}" ${l?'':`aria-label="${t}"`} ${o.off?'disabled':''}>${ic(i)}${l?`<span>${l}</span>`:''}</button>`};
-const ships=e=>{const c={};e.forEach(s=>c[s.cls]=(c[s.cls]||0)+1);return `<span class="ships">`+Object.keys(c).map(k=>chip(k,c[k]>1?'×'+c[k]:'',(c[k]>1?c[k]+' ':'')+CL[k].n,'')).join('')+`</span>`};
+const ships=e=>{const c={};e.forEach(s=>{const k=s.cls+':'+(s.el||'');c[k]=(c[k]||0)+1});return `<span class="ships">`+Object.keys(c).map(k=>{const [q,l]=k.split(':'),n=c[k],E=ELT[l];return chip(q,[E?E.n:'',n>1?'×'+n:''].join(' ').trim(),(n>1?n+' ':'')+(E?E.n+' (a refitted '+CL[q].n+')':CL[q].n),E?'red':'')}).join('')+`</span>`};
 //#SIM
 const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,(a.z||0)-(b.z||0));
@@ -229,7 +229,35 @@ const MD={
  rep:{t:'d',n:'Repair Drones',s:'M',pw:3,cr:190,req:'ew',d:'Slowly restores hull and brings knocked-out systems back twice as fast.'}};
 const SZ={S:1,M:2,L:3},DT={kin:{n:'Kinetic',s:.7,h:1.15},nrg:{n:'Energy',s:1.4,h:.72},exp:{n:'Explosive',s:.85,h:1.15}};
 /* Global damage scale: the one dial for how long fights last. */
-const DMG=.12;
+/* BALANCE TABLE. Every number that decides how hard, how long and how costly the campaign is. Check a change with: node tests/balance.js
+   Strength is what power() returns: a stock frigate is about 3, a full late fleet about 45. */
+const BAL={
+ dmg:.18,                 /* damage scale: lower = longer fights */
+ hard:1,                  /* one dial for everything: 1.1 = every enemy 10% stronger */
+ place:[4.5,5.5,10,14,20,25,29,33,36], /* strength of a system by jumps from home (0,1,2...) */
+ day:.0015,dayMax:150,    /* places grow this much per campaign day, up to dayMax days. Days lost to a rescue do not count (G.lag) */
+ own:.85,                 /* how much enemies follow your fleet instead of the place: 0 = not at all, 1 = only */
+ jit:.1,                  /* random spread of the strength, +-10% */
+ /* k: enemy strength against yours. lo, hi: never outside these shares of what your fleet can field. min: never weaker than this. */
+ kind:{start:{k:.83,lo:.6,hi:.88},ambush:{k:.97,lo:.75,hi:1.05},hidden:{k:.92,lo:.75,hi:1.03},trap:{k:.92,lo:.75,hi:1.03},wait:{k:.92,lo:.75,hi:1.03},bounty:{k:.99,lo:.78,hi:1.12},
+  outpost:{k:1.02,lo:.8,hi:1.12},den:{k:1.03,lo:.85,hi:1.2},union:{k:1,lo:.85,hi:1.08},lair:{k:1.05,lo:.9,hi:1.2,min:28},cradle:{k:1.03,lo:.9,hi:1.2,min:28},converge:{k:1.12,lo:.9,hi:1.2,min:28}},
+ startDays:20,            /* until this day, and at most one jump out, fights use the 'start' row */
+ ease:.7,easeDays:40,     /* after losing the fleet: enemies start at 70% and climb back over 40 days; ambushes are half as likely */
+ rescueDays:10,rescueCr:.35,rescueMin:350, /* price of a lost fleet: days, share of credits, but you never restart with less than rescueMin */
+ regrow:3,regrowTo:.6,    /* Iskari and Foundry below 60% of their quarters gain one crew every 3 days */
+ tow:.65,towHull:.12,     /* after a victory each lost ship has this chance to be towed home, with this much hull left (its crew survives) */
+ reliefDays:30,           /* down to one ship and too poor to buy another: at most this often a starbase signs one over */
+ pods:.5,podsLost:.34,    /* crew saved from lost ships: after a victory, after a defeat or retreat */
+ hire:30,                 /* credits per new crew member (Concord) */
+ repair:4,                /* hull points mended per credit */
+ salvage:[17,25],         /* credits per point of enemy mass after a victory */
+ pay:1.25,                /* contract pay */
+ /* what each hull is worth beyond its guns and hull, by side (0 Concord, 1 raiders, 2 Iskari, 3 Foundry). Fitted to 1500 fights; power() uses it */
+ hull:[{int:.87,lmp:.9,drv:1.06,brk:1.25,lng:1.5,lod:1.42,drd:1},{int:.78,frg:.95,sci:1.3,dst:.87,art:.84,car:.85,cmd:1.3},{int:1.03,frg:.85,sci:1.41,dst:1.08,art:.95,car:.93,cmd:1.08},{int:.92,frg:1.03,sci:1.38,dst:1.05,art:.95,car:.93,cmd:1.38}],
+ odds:12,                 /* how fast the win chance turns with the strength ratio (risk labels) */
+ evade:[.3,.9]            /* least and best chance to slip away */
+};
+const DMG=BAL.dmg;
 /* The Concord flies its own five hulls plus the interceptor. RL: which older class a hull behaves like in shared rules. DK: how enemy fleet types count it. CON: what a Concord yard builds instead of the shared classes. */
 const RL={lng:'art',lod:'cmd'},K_=c=>RL[c]||c,DK={lmp:'frg',drv:'frg',brk:'dst',lng:'art',lod:'cmd'},CON={frg:['lmp','drv'],sci:['lmp'],dst:['brk'],car:['brk'],art:['lng'],cmd:['lod']},ROST=f=>f==0?['int','lmp','drv','brk','lng','lod']:['int','frg','sci','dst','cmd','art','car'];
 /* Ships that fly with the fleet but take no orders. */
@@ -237,8 +265,21 @@ const ESC=c=>c=='frt'||c=='sed';
 /* Crew each hull needs; Foundry machines save one on every big hull. A fleet is limited by crew, by six commands (up to four interceptors fly as one squad and count once) and by one flagship. */
 const CREW={lmp:2,drv:3,brk:4,lng:4,lod:5,int:1,frg:2,sci:2,dst:5,art:4,car:5,cmd:5,drd:12},HULLS=6,needOf=s=>(CREW[s.cls]||0)-(s.fa==3&&CREW[s.cls]>3?1:0),crewOf=a=>a.reduce((n,s)=>n+needOf(s),0),cmdsOf=a=>{const n=a.filter(s=>s.cls=='int').length;return a.length-n+Math.ceil(n/4)};
 /* What a set of ships is built to do, and what answers it. */
-const DOC={wolf:{n:'Wolfpack',d:'Fast and light. Flak, point defence and a tight Screen wear it down.',w:{int:3,frg:3,sci:.4}},gun:{n:'Gun line',d:'Heavy broadside at middle range. Outrange it with lancers, or strip shields and focus one ship.',w:{dst:4,frg:2,sci:1}},siege:{n:'Siege group',d:'Kills from far away, helpless up close. Rush it with interceptors and frigates.',w:{art:4,frg:2,cmd:1,sci:1.5}},carrier:{n:'Carrier group',d:'Wins by numbers over time. Bring flak, or kill the carrier early.',w:{car:3,int:2,frg:1,cmd:1,sci:1}},mixed:{n:'Battle group',d:'A bit of everything. Take out the flagship first, its link speeds up all their guns.',w:{int:1,frg:2,dst:2,art:1,car:1,cmd:2,sci:1.5}}};
-const docOf=L=>{const n=c=>L.filter(s=>(DK[s.cls]||s.cls)==c).length;return n('car')?'carrier':n('art')>=2||(n('art')&&L.length<4)?'siege':n('cmd')?'mixed':n('dst')*2>=L.length?'gun':n('dst')||n('art')?'mixed':'wolf'};
+const DOC={wolf:{n:'Wolfpack',d:'Fast and light. Flak, point defence and a tight Screen wear it down.',w:{int:3,frg:3,sci:.4}},gun:{n:'Gun line',d:'Heavy broadside at middle range. Outrange it with lancers, or strip shields and focus one ship.',w:{dst:4,frg:2,sci:1}},siege:{n:'Siege group',d:'Kills from far away, helpless up close. Rush it with interceptors and frigates.',w:{art:4,frg:2,cmd:1,sci:1.5}},carrier:{n:'Carrier group',d:'Wins by numbers over time. Bring flak, or kill the carrier early.',w:{car:3,int:2,frg:1,cmd:1,sci:1}},mixed:{n:'Battle group',d:'A bit of everything. Take out the flagship first, its link speeds up all their guns.',w:{int:1,frg:2,dst:2,art:1,car:1,cmd:2,sci:1.5}},
+ rush:{n:'Rocket rush',d:'Reavers charge in and empty rocket pods at close range. Point defence and range beat them.'},gang:{n:'Salvage gang',d:'An old hulk leads small craft. It is half wrecked: finish it fast, then swat the rest.'},
+ choir:{n:'Choir',d:'Weavers refill the shields of everyone near them. Kill a Weaver first, or nothing stays down.'},veil:{n:'Beam veil',d:'Quick beam ships behind strong shields. Pulse guns and lasers strip them, then the hull is thin.'},lance:{n:'Lance flight',d:'Heavy beams from far away behind a light screen. Close in or break the line of sight.'},brood:{n:'Brood carrier',d:'Swarms of living fighters. Flak clears them, and the carrier cannot fight alone.'},court:{n:'Royal court',d:'A flagship with a shield choir. Watch for its EMP burst, then strike.'},
+ plate:{n:'Assembly line',d:'Thick plate, hardly any shield, slow. Cannons and rockets hurt it, lasers do not.'},hammer:{n:'Hammer line',d:'Hammerheads bring torpedoes. Keep flak and point defence close, and keep moving.'},battery:{n:'Rail battery',d:'Railguns that punch through a whole line. Spread out and get close.'},hive:{n:'Drone hive',d:'A carrier and its drones. Flak, or a fast strike at the hive.'},core:{n:'Command core',d:'Heavy guns linked by a flagship. Take out the core first and they fire slower.'},
+ lamp:{n:'Lantern patrol',d:'Lamplighters light one ship at a time and Drovers drag it out. Kill the lamps first.'},wall:{n:'Shield wall',d:'A Breakwater soaks the hits while a Longhand aims behind it. Go around the wall or bring it down.'},escort:{n:'Tug squadron',d:'Drovers with heavy cannons. They hook one ship and pull it in. Stay together.'},flag:{n:'Flag squadron',d:'A Lodestar speeds up all their guns. Beware its burning beams at close range.'},union:{n:'Coalition',d:'Concord and Iskari together: long guns behind strong shields. Break one half first.'},drd:{n:'Dreadnought',d:'It vents its core when you crowd it. Kill the escorts, then wear it down from range.'}};
+/* Which fleets each side sends. from: jumps from home where they start to appear, to: greatest strength they still make sense at. w: how often each hull is picked (Concord hulls by name). core: hulls it always has. */
+const FLT={1:{gang:{to:20,from:0,w:{int:3,frg:1},core:['dst']},rush:{to:22,from:0,w:{frg:3,int:1.5},core:['frg']},wolf:{to:20,from:0,w:{int:3,frg:2,sci:.8},core:['int']},gun:{from:3,w:{dst:3,frg:1.5,sci:1},core:['dst']},siege:{from:4,w:{art:2,frg:2,int:1,sci:1},core:['art','frg']},carrier:{from:5,w:{int:2,frg:1,dst:1,sci:1},core:['car']},mixed:{from:5,w:{dst:2,frg:1.5,art:1,int:1,sci:1},core:['cmd']}},
+ 2:{veil:{to:26,from:0,w:{frg:3,int:2},core:['frg']},choir:{to:34,from:1,w:{frg:2,dst:2,int:1},core:['sci']},lance:{from:4,w:{art:1.5,frg:2,int:1.5,sci:1},core:['art','frg']},brood:{from:5,w:{int:2,frg:1.5,sci:1},core:['car']},court:{from:4,w:{dst:2,frg:1.5,int:1},core:['cmd','sci']}},
+ 3:{plate:{to:28,from:0,w:{frg:3,sci:.7,dst:1.5},core:['frg']},hammer:{from:2,w:{dst:3,frg:1.5},core:['dst']},battery:{from:4,w:{art:2,frg:1.5,dst:1.5},core:['art']},hive:{from:5,w:{int:2.5,frg:1.5,dst:1},core:['car']},core:{from:4,w:{dst:2,frg:1.5,art:1},core:['cmd','frg']}},
+ 0:{lamp:{to:28,from:0,w:{lmp:2,drv:2,int:1},core:['lmp']},escort:{to:32,from:1,w:{drv:3,lmp:1,int:1.5},core:['drv']},wall:{from:3,w:{lng:2,lmp:1,drv:1.5},core:['brk']},flag:{from:4,w:{drv:1.5,lmp:1,brk:1,lng:1,int:1},core:['lod']}}};
+/* Named variants of existing hulls. In: chance that a hull of that class becomes one (per fleet type), set below by class and side. */
+const ELT={reaver:{d:'rocket boat, deadly up close, harmless at range.',str:1.13,n:'Reaver',cls:'frg',fa:1,p:.35,in:{rush:1},role:'close',fit:['rkt','rkt','rkt','rkt','gat','arm','flr']},hulk:{d:'a wrecked destroyer with half its guns.',str:0.87,n:'Hulk',cls:'dst',fa:1,p:0,in:{gang:1},hp:.55,fit:['hcn',null,'hcn','acn',null,'gat',null,null,null,'arm']},ace:{d:'an interceptor flown by a veteran, fast and hard to hit.',str:1.08,n:'Ace',cls:'int',fa:1,p:.2,in:{wolf:.45},xp:7,up:{e:1},fit:['acn','gat','acn','flr']},
+ weaver:{d:'a science vessel that also mends hulls.',str:1,n:'Weaver',cls:'sci',fa:2,p:.4,in:{choir:1,court:1},fit:['las','las','shx','rep','flr','shd']},stinger:{d:'a veteran beam interceptor with double shields.',str:0.97,n:'Stinger',cls:'int',fa:2,p:.3,in:{veil:.5},xp:7,up:{e:1},fit:['las','las','shd','shd']},
+ anvil:{d:'a frigate under extra plate that comes close.',str:1.1,n:'Anvil',cls:'frg',fa:3,p:.3,in:{plate:.6},role:'close',up:{a:1},fit:['acn','acn','rkt','rkt','gat','gat','arm']},hammerhead:{d:'a destroyer with torpedoes. Shoot them down.',str:1.02,n:'Hammerhead',cls:'dst',fa:3,p:.15,in:{hammer:.7},role:'close',fit:['trp','hcn','trp','hcn','acn','gat','gat','gat','gat','flk','arm']}};
+const docOf=L=>{if(L[0]&&DOC[L[0].doc])return L[0].doc;const n=c=>L.filter(s=>(DK[s.cls]||s.cls)==c).length;return n('car')?'carrier':n('art')>=2||(n('art')&&L.length<4)?'siege':n('cmd')?'mixed':n('dst')*2>=L.length?'gun':n('dst')||n('art')?'mixed':'wolf'};
 const STOCK={lmp:['las','las','las','gat','shd','flr'],drv:['hcn','acn','rkt','rkt','gat','shd','flr'],brk:['msl','msl','rkt','rkt','rkt','rkt','rkt','rkt','shx','pdl','arm'],lng:['rail','acn','acn','gat','shd','flr'],lod:['pls','pls','hcn','las','las','acn','acn','shx','flk','flr'],int:['gat','gat','gat','flr'],frg:['acn','acn','las','gat','gat','shd','flr'],sci:['las','las','gat','shx','flr','pdl'],dst:['hcn','msl','hcn','acn','acn','gat','gat','flk','shd','arm'],cmd:['pls','pls','hcn','las','las','acn','acn','shx','flk','flr'],art:['rail','gat','acn','gat','acn','shd'],car:['acn','acn','gat','gat','acn','gat','flk','shd'],drd:['pla','hcn','msl','hcn','pls','hcn','acn','acn','gat','las','flk','shx','pdl'],ftr:['gat'],sed:['shx','flr'],frt:['flr']};
 /* Factions. fa on a ship: 0 the player's yards, 1 raiders, 2 Iskari, 3 Foundry. hull, sh, spd scale the class values; pool is what their own crews mount. */
 const FAC=[{n:'Concord',pl:'The Concord',hull:1,sh:1,spd:1,d:'Human yards. Every hull has one job and does it for the others. Crews learn from every victory.'},{n:'Raider',pl:'Raiders',hull:1,sh:1,spd:1},
@@ -259,17 +300,27 @@ function stats(s){const c=CL[s.cls],Q=FAC[s.fa||0],u=s.up||{w:0,a:0,s:0,e:0},k=r
  const gen=F.reduce((a,m)=>a+(MD[m].sh||0),0),reg=F.reduce((a,m)=>a+(MD[m].reg||0),0),W=F.filter(m=>MD[m].t=='w').map(m=>MD[m]),top=W.length?Math.max(...W.map(m=>SZ[m.s])):0,main=W.filter(m=>SZ[m.s]==top);
  return{maxHp:Math.round(c.hull*Q.hull*(1+.2*u.a)*(1+.05*k)*(1+.2*n('arm'))),maxSh:Math.round((c.sh+gen)*Q.sh*(1+.25*u.s)),reg:(.25+c.sh*.004+reg)*(1+.2*u.s),wm:(1+.15*u.w)*(1+.05*k),spd:c.spd*Q.spd*(1+.12*u.e)*Math.pow(.92,n('arm')),ev:c.ev,rmin:main.length?Math.min(...main.map(m=>m.rng)):200,rmax:main.length?Math.max(...main.map(m=>m.rng)):200,dps:W.reduce((a,m)=>a+mdps(m),0)*(1+.15*u.w)*(1+.05*k)*DMG}}
 const mdps=m=>m.dps?m.dps*m.on/m.cd:m.dmg*m.num/m.cd;
-function power(ships){return ships.reduce((a,s)=>{const st=stats(s),d=st.dps+(s.cls=='car'?9:0),h=st.maxHp*(s.hp==null?1:clamp(s.hp/st.maxHp,.15,1))+st.maxSh*1.5+st.reg*30,F=fitOf(s),x=F.filter(m=>['pdl','flk','ecm','rep','flr'].includes(m)).length;return a+Math.sqrt(d*h)*(1+.08*x)*({sci:1.3,lmp:1.25,drv:1.12,brk:1.2}[s.cls]||1)*(s.sp===0?1:1.12)/16},0)}
-function randFit(c,depth,boss,fa){const S=slotsOf(c,fa),out=[],PL=FAC[fa||0].pool;let left=lay(c,fa).pw;const adv=depth>=5||boss;
- S.forEach((sl,i)=>{const rest=S.length-1-i;let o=Object.keys(MD).filter(m=>fits(m,sl)&&(adv||!MD[m].req)&&MD[m].pw<=left-rest*1.15&&(sl.s=='S'||SZ[MD[m].s]>1||sl.t=='d'));if(!o.length)o=Object.keys(MD).filter(m=>fits(m,sl)&&MD[m].pw<=left);if(PL&&sl.t=='w'){let q=o.filter(m=>PL.includes(m));if(!q.length)q=PL.filter(m=>fits(m,sl)&&MD[m].pw<=left);if(q.length)o=q}const m=o.length&&!(sl.t=='d'&&depth<2&&Math.random()<.5)?pick(o):null;out.push(m);if(m)left-=MD[m].pw});return out}
-function genEnemy(budget,depth,boss,fa){fa=boss||fa==null?1:fa;const out=[];const lvl=Math.min(3,Math.floor(depth/3)),mx=boss?5:depth>=6?7:depth>=4?6:5;
- if(boss)out.push('drd');
- const opts=[['int',1.1,0],['frg',2.2,0],['dst',4,3],['art',3.6,4],['car',4.4,5],['cmd',4.6,4],['sci',2.6,2]].filter(o=>depth>=o[2]);
- const D=DOC[pick(depth>=5||boss?['wolf','gun','siege','carrier','mixed','mixed']:depth>=4?['wolf','gun','siege','mixed']:['wolf','gun','gun'])].w,wp=a=>{let s=0;for(const o of a)s+=D[o[0]]||.15;s*=Math.random();for(const o of a)if((s-=D[o[0]]||.15)<=0)return o;return a[0]};
- let g=0;while(budget>=1&&out.length<mx&&g++<60){let ok=opts.filter(o=>o[1]<=budget+.2&&(!['cmd','sci'].includes(o[0])||(out.length&&!out.includes(o[0]))));if(!ok.length)break;const big=ok.filter(o=>o[1]>=budget/(mx-out.length)*.6);const o=wp(big.length?big:ok);out.push(o[0]);budget-=o[1]}
- if(!out.length)out.push('int');
- if(fa==0)out.forEach((c,i)=>{if(CON[c])out[i]=pick(CON[c])});
- return out.map((c,i)=>({id:'e'+i,cls:c,fa,name:FAC[fa].n+' '+CL[c].n,hp:null,sp:depth>=2||boss?1:0,fit:c=='drd'?STOCK.drd.slice():randFit(c,depth,boss,fa),up:{w:lvl,a:lvl,s:lvl,e:0},xp:0}))}
+function power(ships){return ships.reduce((a,s)=>{const st=stats(s),d=st.dps+(s.cls=='car'?9:0),h=st.maxHp*(s.hp==null?1:clamp(s.hp/st.maxHp,.15,1))+st.maxSh*1.5+st.reg*30,F=fitOf(s),x=F.filter(m=>['pdl','flk','ecm','rep','flr'].includes(m)).length;return a+Math.sqrt(d*h)*(1+.08*x)*((BAL.hull[s.fa||0]||{})[s.cls]||1)*(ELT[s.el]?ELT[s.el].str:1)*(s.sp===0?1:1.12)/16},0)}
+/* How strong an enemy of this kind should be: part place, part your own fleet, inside the limits of the BAL table. own: strength of your fleet at full hull. day: campaign day without the days lost to rescues. ease: 0..1 from BAL.ease up. */
+function foePow(kind,depth,day,own,ease){const K=BAL.kind[kind=='ambush'&&depth<2&&day<=BAL.startDays?'start':kind]||BAL.kind.ambush,P=BAL.place,pl=P[Math.min(P.length-1,Math.max(0,depth))]*(1+BAL.day*clamp(day,0,BAL.dayMax)),e=ease==null?1:ease;
+ return Math.max(K.min||0,clamp(Math.pow(own,BAL.own)*Math.pow(pl,1-BAL.own)*K.k,own*K.lo,own*K.hi)*R(1-BAL.jit,1+BAL.jit)*e*BAL.hard)}
+function randFit(c,depth,boss,fa){const S=slotsOf(c,fa),B=stockOf(c,fa||0),out=[],PL=FAC[fa||0].pool;let left=lay(c,fa).pw;const adv=depth>=5||boss,OK=(m,sl)=>fits(m,sl)&&(adv||!MD[m].req);
+ S.forEach((sl,i)=>{const need=B.slice(i+1).reduce((a,m)=>a+(m?Math.min(MD[m].pw,1.15):0),0);let m=B[i];if(m&&!OK(m,sl))m=null;
+  if(!m||Math.random()<.3){const o=Object.keys(MD).filter(q=>OK(q,sl)&&MD[q].pw<=left-need&&(sl.t=='d'?q!='arm'||fa!=2:!PL||PL.includes(q))&&(sl.t=='d'||SZ[MD[q].s]>=SZ[sl.s]));if(o.length)m=pick(o)}
+  if(m&&MD[m].pw>left)m=Object.keys(MD).filter(q=>OK(q,sl)&&MD[q].pw<=left)[0]||null;if(sl.t=='d'&&depth<2&&Math.random()<.4)m=null;out.push(m||null);if(m)left-=MD[m].pw});return out}
+/* An enemy fleet of the given strength (in power() units): a fleet type for that side and depth, hulls to match, then small upgrades or battle damage until the strength fits. */
+function genEnemy(budget,depth,boss,fa,most){fa=boss||fa==null?1:fa;const lvl=boss?2:Math.min(2,Math.floor(depth/3)),mx=most||(boss?6:depth>=5?8:depth>=3?7:5),mn=boss?3:depth>=2&&budget>7?3:2,T=FLT[fa]||FLT[1],doc=pick(boss?['gun','mixed','carrier','siege']:(o=>o.some(k=>!(T[k].to<budget))?o.filter(k=>!(T[k].to<budget)):o.slice(-2))(Object.keys(T).filter(k=>T[k].from<=depth))),D=T[doc];
+ const mk=c=>{const el=Object.keys(ELT).find(k=>ELT[k].cls==c&&ELT[k].fa==fa&&Math.random()<(ELT[k].in[doc]||ELT[k].p)),E=el&&ELT[el],s={cls:c,fa,name:FAC[fa].n+' '+(E?E.n:CL[c].n),hp:null,sp:depth>=2||boss?1:0,fit:c=='drd'?STOCK.drd.slice():E?E.fit.slice():randFit(c,depth,boss,fa),up:{w:lvl,a:lvl,s:lvl,e:0},xp:0,doc:boss?'drd':doc};
+  if(E){s.el=el;if(E.role)s.role=E.role;if(E.xp)s.xp=E.xp;for(const k in E.up||{})s.up[k]=Math.min(3,s.up[k]+E.up[k]);if(E.hp)s.hp=Math.round(stats(s).maxHp*E.hp)}return s};
+ const P=s=>power([s]),out=[];let left=budget;const add=s=>{out.push(s);left-=P(s)};if(boss)add(mk('drd'));
+ const cheap=Math.min(...Object.keys(D.w).map(c=>P({cls:c,fa,sp:0})));
+ for(const c of D.core){const s=mk(c);if(!out.length||P(s)<=left*1.05)add(s)}
+ for(let g=0;g<80&&out.length<mx;g++){const cnt=c=>out.filter(s=>s.cls==c).length,o0=Object.keys(D.w).filter(c=>cnt(c)<({sci:1+(out.length>4),int:4,art:3,lng:3,brk:2,car:2}[c]||9)),big=o0.filter(c=>P({cls:c,fa,up:{w:lvl,a:lvl,s:lvl,e:0}})>=left/(mx-out.length)*.62),o=big.length?big:o0;let s=0;for(const c of o)s+=D.w[c];s*=Math.random();const c=o.find(c=>(s-=D.w[c])<=0)||o[0],q=mk(c),r=mn-out.length-1;
+  if(P(q)<=left-Math.max(0,r)*cheap+.4)add(q);else if(left<cheap*.8&&out.length>=mn)break;else if(g>40&&out.length<mn){const k=o.sort((a,b)=>P({cls:a,fa})-P({cls:b,fa}))[0];add(mk(k))}}
+ let have=power(out);for(let g=0;g<160&&Math.abs(have/budget-1)>.03;g++){const s=pick(out),k=pick(['w','a','s']);if(s.cls=='drd'&&have>budget)continue;
+  if(have<budget){if(s.up[k]<3){if(s.hp!=null)s.hp=Math.round(s.hp*1.1);s.up[k]++}else if(out.length<mx&&g>60)out.push(mk(pick(Object.keys(D.w))))}
+  else if(s.up[k]>0&&g<100){const h0=s.hp==null?null:s.hp/stats(s).maxHp;s.up[k]--;if(h0!=null)s.hp=Math.round(stats(s).maxHp*h0)}else{const m=stats(s).maxHp;s.hp=Math.round(Math.max(m*.45,(s.hp==null?m:s.hp)-m*.08))}have=power(out)}
+ return out.map((s,i)=>({id:'e'+i,...s}))}
 const FORM={line:{n:'Line',d:'Broad front, every gun bears at once. Interceptors wait behind it. Nothing is protected.'},
  wedge:{n:'Wedge',d:'Arrowhead with your toughest escort at the tip to soak the first fire. Hard to flank. Best with one clearly sturdy ship.'},
  sphere:{n:'Screen',d:'Escorts ring the support ships and stay close, so flak, point defence, shield beams and the command link cover the core.'},
@@ -568,7 +619,8 @@ function step(B,dt){if(B.over)return;B.t+=dt;
  const liv=s=>B.u.some(u=>u.alive&&u.side==s&&u.cls!='ftr'&&!ESC(u.cls));
  if(!liv(0))B.over='lose';else if(!liv(1))B.over='win';
 }
-function simOne(mine,foes,f,ef){const B=mkBattle(mine,foes,f,ef);B.auto=1;let g=0;while(!B.over&&g++<3600)step(B,.1);return{w:B.over=='win'?1:0,l:B.u.filter(u=>u.side==0&&!u.alive&&u.cls!='ftr'&&!ESC(u.cls)).length,t:B.t}}
+function simOne(mine,foes,f,ef,auto){const B=mkBattle(mine,foes,f,ef);B.auto=auto==null?1:auto;let g=0;while(!B.over&&g++<3600)step(B,.1);return simRes(B)}
+const simRes=B=>({w:B.over=='win'?1:0,l:B.u.filter(u=>u.side==0&&!u.alive&&u.cls!='ftr'&&!ESC(u.cls)).length,t:B.t});
 //#ENDSIM
 
 /* ---------- data ---------- */
@@ -597,9 +649,9 @@ const SCN=()=>G.fa==0?'Lamplighter':'science vessel';
 const cap=()=>8+3*Math.min(4,G.res.cmd||0);
 /* Why this set of ships cannot fly together, or '' if it can. */
 const crewNo=a=>crewOf(a)>G.ppl?'Needs '+crewOf(a)+' crew, you have '+G.ppl:cmdsOf(a)>HULLS?'Six ships at most. Up to four interceptors count as one':a.filter(s=>K_(s.cls)=='cmd').length>1?'Only one flagship per fleet':'';
-const DOCKMAX=6,HIRE=40,GROW=5;
+const DOCKMAX=6,HIRE=BAL.hire,GROW=5;
 /* How each side replaces its people: the Concord hires at starbases, the Iskari grow, the Foundry assimilates the crews of ships it destroys. */
-const SIDE={0:{t:'Hires crew',d:'Pay for new crew at any starbase. Half the crew of a lost ship is rescued if you win.',ppl:6,g:'Break the raider dreadnought at the far end of the galaxy.'},2:{t:'Grows crew',d:'One new crew every five days, wherever you are. Cannot be bought. Half the crew of a lost ship is rescued if you win.',ppl:5,g:'Wake a seed ship and bring it alive across the galaxy to The Cradle.'},3:{t:'Assimilates crew',d:'After a victory, two in five of the enemy crews you destroyed join you. No hiring, no rescue. Machines never gain experience, but big hulls need one crew less.',ppl:5,g:'Assimilate 50 crew before the others unite, then break their coalition.'}};
+const SIDE={0:{t:'Hires crew',d:'Pay for new crew at any starbase. Half the crew of a lost ship is rescued if you win.',ppl:6,g:'Break the raider dreadnought at the far end of the galaxy.'},2:{t:'Grows crew',d:'One new crew every five days, wherever you are, faster when few are left. Cannot be bought. Half the crew of a lost ship is rescued if you win.',ppl:5,g:'Wake a seed ship and bring it alive across the galaxy to The Cradle.'},3:{t:'Assimilates crew',d:'After a victory, two in five of the enemy crews you destroyed join you. No hiring, no rescue, but lost crew is slowly recast until the quarters are over half full. Machines never gain experience, but big hulls need one crew less.',ppl:5,g:'Assimilate 50 crew before the others unite, then break their coalition.'}};
 /* Each side's own ending. G.end: goal reached. G.won: the dreadnought is dead (that is the Concord's goal, a bounty for the others). */
 const SEEDCREW=14,ASM=50;
 const seedShip=()=>({id:'sed',cls:'sed',fa:2,name:'The Seed',hp:G.seed.hp});
@@ -608,8 +660,8 @@ const cradle=()=>G.sys.find(s=>s.cradle),goalAt=s=>!G.end&&(G.fa==2?s.cradle||(!
 function setCradle(){const d={0:0},q=[0];while(q.length){const n=q.shift();for(const l of G.sys[n].links)if(d[l]==null&&G.sys[l].type!='lair'){d[l]=d[n]+1;q.push(l)}}
  const c=G.sys.filter(s=>s.id&&d[s.id]!=null&&!['base','lair','den'].includes(s.type)).sort((a,b)=>d[b.id]-d[a.id])[0];if(c){c.cradle=1;c.name='The Cradle';c.known=true}}
 /* How close the Concord and the Iskari are to joining forces against the Foundry. Raiders are nobody's friends: assimilating them alarms no one. */
-const alarm=()=>clamp(Math.round(G.day/2.5+(G.asmN||0)*.8-(G.calm||0)),0,100);
-function coalition(b){const a=genEnemy(b*.55,8,false,0),c=genEnemy(b*.55,8,false,2).filter(e=>e.cls!='cmd'||!a.some(x=>K_(x.cls)=='cmd'));return a.concat(c).slice(0,8).map((e,i)=>({...e,id:'e'+i}))}
+const alarm=()=>clamp(Math.round(cday()/2.5+(G.asmN||0)*.8-(G.calm||0)),0,100);
+function coalition(b){const a=genEnemy(b*.5,8,false,0,4);let c;for(let i=0;i<9;i++){c=genEnemy(b*.5,8,false,2,4);if(!c.some(e=>e.cls=='cmd')||!a.some(e=>e.cls=='lod'))break}return a.concat(c).map((e,i)=>({...e,id:'e'+i,doc:'union'}))}
 function tickSeed(){if(!G.seed)return;const m=stats(seedShip()).maxHp;if(G.seed.hp==null)G.seed.hp=m;const n=G.day-(G.seed.d==null?G.day:G.seed.d);if(n>0)G.seed.hp=Math.min(m,Math.round(G.seed.hp+m*.05*n));G.seed.d=G.day}
 function seedLost(){G.seed=null;G.seedDay=G.day+20}
 function ending(t,p){G.end=true;log(`<span class="mint">${t}</span>`);dialog(t,p.map(x=>`<p>${x}</p>`).join('')+`<p class="dim">Day ${G.day}. The chart is yours to keep exploring, or start again as another side.</p>`,[{t:'Choose another side',fn:()=>sidePick(true)},{t:'Fly on',p:1}])}
@@ -619,7 +671,9 @@ function goalHtml(){const bar=(v,m,c)=>`<span class="gbar"><u class="${c||''}" s
  if(G.fa==2){const c=cradle(),w=(G.seedDay||0)-G.day;if(!G.seed)return hd('Plant the seed')+`<p class="dim">Grow to ${SEEDCREW} crew, wake the seed ship at Anchorage and bring it to The Cradle, ${c?hops(G.cur,c.id):'?'} jumps away.</p>${bar(G.ppl,SEEDCREW)}<p class="dim">${G.ppl} of ${SEEDCREW} crew${w>0?` · a new seed ripens in ${w} days`:''}</p><div class="row acts">${ib('wake',null,'sed','Wake the seed','The seed ship joins your fleet. It is slow, unarmed and attracts attacks',{c:'pri',off:G.ppl<SEEDCREW||w>0||G.cur!=0})}${c?ib('plot',c.id,'show','Cradle','Show The Cradle on the chart'):''}</div>`;
   const m=stats(seedShip()).maxHp,hp=G.seed.hp==null?m:G.seed.hp,here=cur().cradle;return hd('Plant the seed')+`<p class="dim">${here?'This is the place. A Concord blockade is waiting: the seed must survive the battle.':`The seed flies with you. ${hops(G.cur,c.id)} jumps to The Cradle. It heals 5% a day.`}</p>${bar(hp,m)}<p class="dim">Seed ${hp}/${m}</p><div class="row acts">${here?ib('plant',null,'sed','Plant the seed','The final battle',{c:'pri'}):ib('plot',c.id,'show','Cradle','Show The Cradle on the chart')}</div>`}
  const a=alarm(),n=G.asm||0;return hd('Convergence')+`<p class="dim">Assimilate ${ASM} crew, then break the coalition's last fleet.</p>${bar(n,ASM)}<p class="dim">${Math.min(n,ASM)} of ${ASM} assimilated in total</p>${bar(a,100,'red')}<p class="${a>=100?'red':'dim'}">${a>=100?'The Concord and the Iskari are united and hunting you. Beat one of their fleets to scatter them for a while.':`Coalition ${a}%. Rises with time and with every Concord or Iskari crew you take. Raiders do not count.`}</p>${n>=ASM?`<div class="row acts">${ib('converge',null,'atk','Converge','The final battle: the whole coalition at once',{c:'dng'})}</div>`:''}`}
-function tickCrew(){tickSeed();if(G.cday==null||G.ppl>=cap())G.cday=G.day;if(G.fa!=2)return;const n=Math.floor((G.day-G.cday)/GROW);if(n>0){G.cday+=n*GROW;const a=Math.min(n,cap()-G.ppl);G.ppl+=a;if(a)log(`<span class="mint">+${a} crew</span> grown to age.`)}}
+/* Days per new crew: the Iskari always grow, faster when few are left; the Foundry recasts lost crew only up to BAL.regrowTo of its quarters. 0: none. */
+const growDays=()=>G.fa&&G.ppl<cap()?G.ppl<Math.ceil(cap()*BAL.regrowTo)?BAL.regrow:G.fa==2?GROW:0:0;
+function tickCrew(){tickSeed();tickBest();if(G.cday==null||!growDays())G.cday=G.day;let a=0;for(let k;(k=growDays())&&G.day-G.cday>=k;a++){G.cday+=k;G.ppl++}if(a)log(`<span class="mint">+${a} crew</span> ${G.fa==3?'recast from spare cores.':'grown to age.'}`)}
 function recruits(b){if(b.rec==null||G.day-b.rday>10){b.rec=RI(4,7);b.rday=G.day}return b.rec}
 const typeKnown=s=>s.visited||s.scanned||s.type=='lair'||s.id==0;
 function log(t){G.log.unshift(`<span class="dim">D${G.day}</span> ${t}`);G.log.length=Math.min(G.log.length,14)}
@@ -631,7 +685,16 @@ function hops(a,b){const d={[a]:0},q=[a];while(q.length){const n=q.shift();if(n=
 const comp=e=>{const c={};e.forEach(s=>c[s.cls]=(c[s.cls]||0)+1);return Object.keys(c).map(k=>c[k]+' '+CL[k].n+(c[k]>1?'s':'')).join(', ')};
 /* Who holds a system: raiders near home and in every den, the Iskari in the upper reach, the Foundry in the lower one. If one of those is your own side, the Concord holds it against you. */
 const owner=s=>{const o=s.depth<2||s.type=='den'||s.type=='lair'?1:s.y<300?2:s.y>350?3:1;return o!=1&&o==G.fa?0:o};
-const threat=s=>.9+s.depth*1.15+Math.max(0,s.depth-3)*1.0+Math.max(0,s.depth-5)*.9+G.day/90;
+/* Enemy strength for the campaign: see BAL and foePow(). cday: campaign day without the days a rescue cost. easeK: how far enemies hold back after you lost everything. */
+const cday=()=>G.day-(G.lag||0),easeK=()=>G.easeD==null?1:BAL.ease+(1-BAL.ease)*clamp((G.day-G.easeD)/BAL.easeDays,0,1),whole=a=>a.map(s=>({...s,hp:null}));
+/* fleetStr: your fleet with its hull mended. fieldStr: what you could launch with, reserve included, for fights you go looking for. */
+const fleetStr=()=>power(whole(G.fleet)),fieldStr=()=>{const a=[];for(const s of whole(G.fleet.concat(dock())).sort((x,y)=>power([y])-power([x])))if(!crewNo(a.concat(s)))a.push(s);return Math.max(fleetStr(),power(a))};
+const foesAt=(kind,s,fa)=>genEnemy(foePow(kind,s.depth,cday(),['bounty','den','outpost','lair','cradle'].includes(kind)?fieldStr():fleetStr(),easeK()),s.depth,kind=='lair',fa==null?owner(s):fa),coalAt=kind=>coalition(foePow(kind,8,cday(),fleetStr(),easeK()));
+/* A fleet that has just been mauled is left alone more often: below 60% of its recent best strength, or while enemies hold back. */
+const mauled=()=>fleetStr()<.6*(G.best||0)||easeK()<1,preyK=()=>mauled()?.5:1;
+function tickBest(){const b=fleetStr(),n=Math.max(0,G.day-(G.bestD==null?G.day:G.bestD));G.best=Math.max(b,(G.best||0)*Math.pow(.985,n));G.bestD=G.day}
+/* Your chance to slip away: your slowest ship against theirs. Better when you are already battered. */
+const evadeP=e=>clamp(.5+(fleetSpeed()-Math.min(...e.map(x=>stats(x).spd)))/70+(mauled()?.15:0),...BAL.evade),evadeTxt=e=>`<p class="dim">Your slowest ship makes ${Math.round(fleetSpeed())}, theirs ${Math.round(Math.min(...e.map(x=>stats(x).spd)))}. You can also retreat during the battle: it takes six seconds.</p>`;
 
 /* ---------- star systems: every system has a star and planets; the fleet is always at one body (G.pos) ---------- */
 const ROM=['I','II','III','IV','V','VI'];
@@ -663,7 +726,7 @@ function flyTo(i){const s=cur();if(BUSY||FLY||i==G.pos||!s.pl[i])return;const d=
  if(MC.view=='map'||!R3OK())setView('orr');if(MC.view=='map')return go();if(MC.view=='sys')setView('orr');BUSY=true;FLY={from:G.pos,to:i,t0:performance.now(),dur:1100,go};renderAll()}
 const R3OK=()=>!!window.THREE;
 function arriveBody(){const s=cur(),p=bodyAt();lateMissions();
- let enc=null;if(G.day>3&&G.pos!=s.fb&&!['lair'].includes(s.type)){const pr=(s.type=='base'?.02:.05+.015*s.depth)*(G.missions.some(m=>m.type=='patrol'&&mAt(m,s,G.pos))?3:1);if(Math.random()<pr)enc={enemy:genEnemy(threat(s)*.9,s.depth,false,owner(s)),why:FAC[owner(s)].pl+' were hiding behind '+bName(s,G.pos)+'.'}}
+ let enc=null;if(G.day>3&&G.pos!=s.fb&&!['lair'].includes(s.type)){const pr=preyK()*(s.type=='base'?.02:.05+.015*s.depth)*(G.missions.some(m=>m.type=='patrol'&&mAt(m,s,G.pos))?3:1);if(Math.random()<pr)enc={enemy:foesAt('hidden',s),why:FAC[owner(s)].pl+' were hiding behind '+bName(s,G.pos)+'.'}}
  if(enc)contact(enc.enemy,enc.why,()=>afterBody());else afterBody()}
 function afterBody(){const s=cur(),p=bodyAt(),L=[],btns=[],first=!p.v,sci=has('sci');p.v=1;doMissions(L,btns);
  if(G.pos==s.fb){if(s.type=='den'&&!s.done&&!btns.length)btns.push({t:'Assault den',p:1,fn:()=>engage('den')});}
@@ -672,12 +735,12 @@ function afterBody(){const s=cur(),p=bodyAt(),L=[],btns=[],first=!p.v,sci=has('s
   else if(p.poi=='ruins'){const n=sci?RI(2,4):1;G.data+=n;p.done=1;L.push(`Ruins older than any chart. <span class="mint">+${n} data</span>${sci?'':' (a ${SCN()} would find more)'}`)}
   else if(p.poi=='colony')L.push('A small colony. It sells fuel, does field repairs and has work for a flotilla.');
   else if(p.poi=='outpost'){L.push('A raider outpost, dug in and watching. Taking it would pay.');btns.push({t:'Attack outpost',p:1,fn:()=>engage('outpost')})}
-  else if(p.poi=='signal'){p.done=1;const r=Math.random();if(r<.35){L.push('The signal is bait.');btns.push({t:'Fight',p:1,fn:()=>startBattle(genEnemy(threat(s)*.9,s.depth,false,owner(s)),{title:'Trap at '+bName(s,G.pos),onWin:()=>{const c=RI(80,160)+s.depth*20;G.cr+=c;log(`Stripped the trap for parts. <span class="amb">+${c} cr</span>`);renderAll()}})});showTrap(L,btns);return}
+  else if(p.poi=='signal'){p.done=1;const r=Math.random();if(r<.35){L.push('The signal is bait.');const trap=foesAt('trap',s);btns.push({t:'Fight',p:1,fn:()=>startBattle(trap,{title:'Trap at '+bName(s,G.pos),onWin:()=>{const c=RI(80,160)+s.depth*20;G.cr+=c;log(`Stripped the trap for parts. <span class="amb">+${c} cr</span>`);renderAll()}})});showTrap(L,btns,trap);return}
    if(r<.7){const c=RI(80,180);G.cr+=c;L.push(`A stranded trader. The crew pays for the tow. <span class="amb">+${c} cr</span>`)}else{G.fleet.forEach(f=>f.hp=Math.min(stats(f).maxHp,f.hp+Math.ceil(stats(f).maxHp*.25)));L.push('An abandoned repair tender with working drones. Every ship regains 25% hull.')}}
   else if(p.t=='gas')L.push('Thick hydrogen bands. The tankers can skim fuel here.');
   else L.push(`${PT[p.t].n}, uninhabited. Charted.`)}
  showArrival(bName(s,G.pos)+' · '+PT[p.t].n,L,btns)}
-function showTrap(L,btns){const sp=fleetSpeed(),q=clamp((sp-25)/75,.1,.9);L.forEach(l=>log(l));dialog('Trap',`<p>The distress call is bait. Raiders power up behind the planet.</p>`,[{t:`Evade (${Math.round(q*100)}%)`,fn:()=>{if(Math.random()<q){log('Slipped out of the trap.');renderAll()}else btns[0].fn()}},btns[0]]);}
+function showTrap(L,btns,e){const q=evadeP(e);L.forEach(l=>log(l));dialog('Trap',`<p>The distress call is bait. ${FAC[e[0].fa].pl} power up behind the planet.</p>${ships(e)} ${riskTag(e)}${vs(e)}${evadeTxt(e)}`,[{t:`Evade (${Math.round(q*100)}%)`,fn:()=>{if(Math.random()<q){log('Slipped out of the trap.');renderAll()}else btns[0].fn()}},btns[0]]);}
 /* ---- colony screen ---- */
 function renderColony(){const s=cur(),p=bodyAt(),sh=$('#sheet');if(!p.mis||p.mday==null||G.day-p.mday>5){p.mis=genMissions({id:s.id,pos:G.pos},2);p.mday=G.day}
  const rc=Math.ceil(G.fleet.reduce((a,f)=>a+repCost(f),0)*1.4);
@@ -706,7 +769,7 @@ function genGalaxy(){const S=[];let t=0;
  for(const s of S)if(s.type=='void'&&s.id){let ty=pick(bag);if(ty=='den'&&s.depth<2)ty='belt';s.type=ty}
  S.forEach(genBodies);return S}
 function reveal(s){s.links.forEach(l=>{const n=sys(l);n.known=true;if(has('sci')){n.scanned=true;n.links.forEach(k=>sys(k).known=true)}})}
-function newGame(fa){G={v:1,form:'line',sys:[],cur:0,prev:null,sel:0,fa:fa||0,ppl:SIDE[fa||0].ppl,cr:500,fuel:30,data:0,day:1,fleet:[],missions:[],res:{},log:[],nid:1,won:false,fitv:6,asm:0,asmN:0,dock:[]};
+function newGame(fa){G={v:1,form:'line',sys:[],cur:0,prev:0,sel:0,fa:fa||0,ppl:SIDE[fa||0].ppl,cr:500,fuel:30,data:0,day:1,fleet:[],missions:[],res:{},log:[],nid:1,won:false,fitv:6,asm:0,asmN:0,dock:[]};
  G.sys=genGalaxy();G.sys[0].known=G.sys[0].visited=true;G.pos=G.sys[0].fb;G.sys[0].pl[G.pos].v=1;
  G.fleet=[newShip(G.fa?'frg':'lmp',G.fa),newShip(G.fa?'frg':'drv',G.fa)];reveal(G.sys[0]);G.sel=0;
  const b=G.sys.find(s=>s.type=='lair');
@@ -724,13 +787,13 @@ function genMissions(base,n){n=n||4;const out=[],hm=sys(base.id),pos=base.pos==n
   if(!pool.length)continue;const o=pick(pool),s=o.s,h=o.h,d=s.depth,m={id:'m'+G.nid++,type:ty,to:s.id,from:base.id,fromPl:pos,hops:h};
   let B=s.pl.map((p,i)=>i).filter(i=>s.id!=base.id||i!=pos);if(ty=='survey')B=B.filter(i=>!s.pl[i].v&&s.pl[i].t!='belt');if(ty=='escort'||ty=='courier'){const col=B.filter(i=>s.pl[i].poi=='colony');B=s.type=='base'?[s.fb]:col.length?col:B.filter(i=>i!=s.fb&&!['gas','belt','lava'].includes(s.pl[i].t))}if(ty=='haul')B=B.filter(i=>s.pl[i].poi!='outpost');
   if(!B.length)continue;m.pl=pick(B);if(out.concat(G.missions).some(x=>x.to==m.to&&x.pl==m.pl))continue;const at=bName(s,m.pl),hb=bName(hm,pos);
-  if(ty=='bounty'){m.gang=pick(GANG);m.enemy=genEnemy(threat(s)*1.1,d,false,owner(s));m.pay=150+90*h+45*d;m.data=1;m.title='Bounty: '+m.gang;m.desc=`${FAC[owner(s)].pl} hide near ${at}. Destroy them: ${comp(m.enemy)}.`}
+  if(ty=='bounty'){m.gang=pick(GANG);m.enemy=foesAt('bounty',s);m.enemy.slice().sort((a,b)=>power([b])-power([a]))[0].name=m.gang+', leader';m.pay=150+90*h+45*d;m.data=1;m.title='Bounty: '+m.gang;m.desc=`${FAC[owner(s)].pl} hide near ${at}. Destroy them: ${comp(m.enemy)}.`}
   if(ty=='escort'){m.pay=150+85*h+30*d;m.data=0;m.title='Escort a freighter';m.desc=`Bring a freighter to ${at} alive. It flies with you, slows the fleet, and raiders will be waiting.`}
   if(ty=='survey'){m.pay=80+60*h;m.data=2+Math.floor(d/3);m.title='Survey '+at;m.desc=`Chart ${at} from orbit. Needs a ${SCN()}.`}
   if(ty=='courier'){m.pay=90+65*h;m.data=0;m.days=h*2+3;m.title='Priority courier';m.desc=`Deliver sealed cargo to ${at} within ${m.days} days of accepting. A fast fleet makes it. A slow one does not.`}
   if(ty=='haul'){m.pay=100+95*h+10*d;m.data=0;m.stage=0;m.title=pick(['Ore run','Ice run','Salvage run','Relief run']);m.desc=`Load cargo at ${at} and bring it back to ${hb}.`}
   if(ty=='patrol'){const all=s.pl.map((p,i)=>i).sort(()=>Math.random()-.5).slice(0,3).sort();m.pls=all;m.seen=[];m.pl=null;m.pay=140+65*h+30*d;m.data=0;m.title='Patrol '+s.name;m.desc=`Show the flag at ${all.map(i=>bName(s,i)).join(', ')}. Raiders are likelier to turn up.`}
-  out.push(m)}
+  m.pay=Math.round(m.pay*BAL.pay);out.push(m)}
  return out}
 function finish(m,L){const pay=Math.round(m.pay*(has('cmd')?1.15:1));G.cr+=pay;G.data+=m.data||0;G.missions=G.missions.filter(x=>x!==m);
  const t=`Contract complete: <b>${m.title}</b>. <span class="amb">+${pay} cr</span>${m.data?`, <span class="mint">+${m.data} data</span>`:''}`;L&&L.push(t);log(t)}
@@ -739,8 +802,8 @@ function finish(m,L){const pay=Math.round(m.pay*(has('cmd')?1.15:1));G.cr+=pay;G
 function arrive(){const s=cur(),first=!s.visited;s.visited=true;s.known=true;G.pos=s.fb;s.pl[G.pos].v=1;reveal(s);lateMissions();
  let enc;if(s.fore){enc=s.fore.enemy?s.fore:null;s.fore=null}else enc=rollEncounter(s,first);
  if(enc)contact(enc.enemy,enc.why,()=>afterArrive(s,first));else afterArrive(s,first)}
-function contact(enemy,why,onWin){const sp=fleetSpeed(),p=clamp((sp-25)/75,.1,.9);
- dialog('Contact',`<p>${why}</p>${ships(enemy)} ${riskTag(enemy)}${vs(enemy)}`,
+function contact(enemy,why,onWin){const p=evadeP(enemy);
+ dialog('Contact',`<p>${why}</p>${ships(enemy)} ${riskTag(enemy)}${vs(enemy)}${evadeTxt(enemy)}`,
  [{t:`Evade (${Math.round(p*100)}%)`,fn:()=>{if(Math.random()<p){log('Slipped past them.');onWin()}else{log('Evasion failed. They caught us.');startBattle(enemy,{title:'Ambush at '+cur().name,onWin})}}},
   {t:'Fight',p:1,fn:()=>startBattle(enemy,{title:'Ambush at '+cur().name,onWin})}])}
 function afterArrive(s,first){const L=[],btns=[];
@@ -762,9 +825,9 @@ function afterArrive(s,first){const L=[],btns=[];
 function scanAnomaly(s,L){const n=RI(3,5);G.data+=n;s.done=true;const t=`Anomaly resolved by the science team. <span class="mint">+${n} data</span>`;L?L.push(t):log(t)}
 function engage(kind){const s=cur();
  if(kind=='bounty'){const m=G.missions.find(m=>m.type=='bounty'&&mAt(m,s,G.pos));if(!m)return;startBattle(m.enemy,{title:'Bounty: '+m.gang,onWin:()=>{finish(m);renderAll()}})}
- if(kind=='outpost'){const p=bodyAt();startBattle(genEnemy(threat(s)*1.05,s.depth,false,1),{title:'Raider outpost at '+bName(s,G.pos),onWin:()=>{p.done=1;const c=160+s.depth*45;G.cr+=c;G.data+=1;log(`Outpost at ${bName(s,G.pos)} taken. <span class="amb">+${c} cr</span>, <span class="mint">+1 data</span>`);renderAll()}})}
- if(kind=='den')startBattle(s.den||genEnemy(threat(s)*1.35,s.depth,false,owner(s)),{title:'Assault on the den at '+s.name,onWin:()=>{s.done=true;s.den=null;const c=250+s.depth*60;G.cr+=c;G.data+=3;log(`Den at ${s.name} gutted. <span class="amb">+${c} cr</span>, <span class="mint">+3 data</span>`);renderAll()}});
- if(kind=='lair')startBattle(s.den||genEnemy(9.5+G.day/90,s.depth,true),{title:'The Ossuary',onWin:()=>{G.won=true;G.cr+=2000;if(G.fa==0){ending('The Ossuary falls',['The dreadnought\'s reactor goes dark.',`${G.fleet.length} of your ships are still flying. The raiders scatter, and the prize court pays <span class="amb">2000 cr</span>.`]);renderAll2()}else{log('The dreadnought is broken. <span class="amb">+2000 cr</span>');renderAll()}}})}
+ if(kind=='outpost'){const p=bodyAt();startBattle(foesAt('outpost',s,1),{title:'Raider outpost at '+bName(s,G.pos),onWin:()=>{p.done=1;const c=160+s.depth*45;G.cr+=c;G.data+=1;log(`Outpost at ${bName(s,G.pos)} taken. <span class="amb">+${c} cr</span>, <span class="mint">+1 data</span>`);renderAll()}})}
+ if(kind=='den')startBattle(s.den||foesAt('den',s),{title:'Assault on the den at '+s.name,onWin:()=>{s.done=true;s.den=null;const c=250+s.depth*60;G.cr+=c;G.data+=3;log(`Den at ${s.name} gutted. <span class="amb">+${c} cr</span>, <span class="mint">+3 data</span>`);renderAll()}});
+ if(kind=='lair')startBattle(s.den||foesAt('lair',s),{title:'The Ossuary',onWin:()=>{G.won=true;G.cr+=2000;if(G.fa==0){ending('The Ossuary falls',['The dreadnought\'s reactor goes dark.',`${G.fleet.length} of your ships are still flying. The raiders scatter, and the prize court pays <span class="amb">2000 cr</span>.`]);renderAll2()}else{log('The dreadnought is broken. <span class="amb">+2000 cr</span>');renderAll()}}})}
 
 /* ---------- battle ---------- */
 const sndCtl=()=>`<span class="snd"><button class="btn sm ${SND.on?'on':''}" data-a="snd" title="Sound on or off (M)" aria-label="Sound">${ic(SND.on?'snd':'mute')}</button><input type="range" class="vol" min="0" max="1" step=".05" value="${SND.vol}" aria-label="Volume"><button class="btn sm ${SND.mon?'on':''}" data-a="music" title="Music on or off" aria-label="Music">${ic('mus')}</button></span>`;
@@ -800,9 +863,27 @@ function startBattle(enemy,ctx){stopRoute();const mine=G.fleet.slice();
   if(b){if(b.side==1)target(b);else if(!ESC(b.cls)){selShip(b.id,e.shiftKey||e.ctrlKey);renderBtCtl()}return}
   if(BT.free&&members().length){R3.ray.setFromCamera({x:px/r.width*2-1,y:-(py/r.height)*2+1},R3.cam);const t=new THREE.Vector3();if(R3.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-BT.alt),t))applyMove([{x:t.x+500,y:t.z+280,z:BT.alt}],1,1)}});
  cv.addEventListener('wheel',e=>{if(!R3)return;e.preventDefault();camZoom(1+e.deltaY*.001);if(BT&&BT.done)drawBattle()},{passive:false});
- const todo=[],N=mine.length+enemy.length>9?4:8;for(let i=0;i<N;i++)for(const f of Object.keys(FORM))if(!formOK(f,mine))todo.push(f);
- (function next(){if(BT!==bt||bt.phase!='deploy')return;const f=todo.shift();if(!f)return;const c=bt.fc[f]=bt.fc[f]||{w:0,l:0,t:0,n:0},r=simOne(mine,enemy,f,eform);c.w+=r.w;c.l+=r.l;c.t+=r.t;c.n++;if(!(todo.length%3)||!todo.length)renderBtCtl();setTimeout(next,16)})();
+ forecast(bt);
  renderBtCtl();requestAnimationFrame(frame)}
+/* Win forecast on the deploy screen: whole battles without any orders, played by a background worker while the player looks around. fc: nothing ordered, no specials. fs: the same with specials fired at sensible moments. Where workers are not allowed it runs here in slices of a few milliseconds. */
+const FCN=40;
+function fcNext(bt){let b=null,bs=1e9;for(const f in FORM){if(formOK(f,bt.mine))continue;for(const a of [0,1]){const n=((a?bt.fs:bt.fc)[f]||{n:0}).n+((bt.due||{})[f+a]||0),q=n*(f==G.form?1:2.5)+(f==G.form?0:4)+a;if(n<FCN&&q<bs){bs=q;b=[f,a]}}}return b}
+function fcPut(bt,f,a,r){const S=a?bt.fs:bt.fc,c=S[f]=S[f]||{w:0,l:0,t:0,n:0};c.w+=r.w;c.l+=r.l;c.t+=r.t;c.n++;if(BT===bt&&bt.phase=='deploy')fcShow()}
+function forecast(bt){const live=()=>BT===bt&&bt.phase=='deploy';bt.fs={};bt.due={};let ok=false;
+ const slices=()=>{if(!live())return;let J=fcNext(bt),B=null;const go=()=>{if(!live())return;const t0=performance.now();if(!B){J=fcNext(bt);if(!J)return;B=mkBattle(bt.mine,bt.enemy,J[0],bt.eform);B.auto=J[1]}let g=0;while(!B.over&&B.t<360&&g++<400&&performance.now()-t0<5)step(B,.1);if(B.over||B.t>=360){fcPut(bt,...J,simRes(B));B=null}setTimeout(go,10)};go()};
+ try{const src=[...document.scripts].map(s=>s.textContent).find(t=>t.includes('//#'+'SIM'));const url=URL.createObjectURL(new Blob([src.split('//#'+'SIM')[1].split('//#'+'ENDSIM')[0]+';onmessage=e=>{const [m,n,f,ef,a]=e.data;postMessage([f,a,simOne(m,n,f,ef,a)])}'],{type:'text/javascript'}));
+  const W=[];const stop=()=>{for(const w of W)w.terminate();W.length=0;URL.revokeObjectURL(url)},ask=w=>{if(!live())return stop();const J=fcNext(bt);if(!J){w.idle=1;if(W.every(x=>x.idle))stop();return}bt.due[J[0]+J[1]]=(bt.due[J[0]+J[1]]||0)+1;w.postMessage([bt.mine,bt.enemy,J[0],bt.eform,J[1]])};
+  bt.fcStop=stop;for(let i=0;i<((navigator.hardwareConcurrency||2)>3?2:1);i++){const w=new Worker(url);W.push(w);w.onmessage=e=>{ok=true;const [f,a,r]=e.data;bt.due[f+a]--;if(live())fcPut(bt,f,a,r);ask(w)};w.onerror=()=>{if(!ok&&W.length){stop();bt.due={};slices()}};ask(w)}
+  setTimeout(()=>{if(!ok&&W.length&&live()){stop();bt.due={};slices()}},6000)
+ }catch(e){slices()}}
+/* What we may honestly say about a chance after n trial fights: a word at first, a rounded figure later, never 0% or 100%. */
+function fcTxt(c){if(!c||c.n<3)return null;const p=(c.w+1)/(c.n+2),r=clamp(Math.round(p*20)*5,5,95),w=p<.15?'Grim':p<.4?'Risky':p<.6?'Even':p<.85?'Good':'Strong';return{w,n:c.n,p,c:p>=.6?'mint':p>=.35?'amb':'red',t:c.n<10?w+'?':p<.06?'under 5%':p>.94?'over 95%':'~'+r+'%'}}
+function fcCell(k){const v=fcTxt(BT.fc[k]),c=BT.fc[k];return v?`<b class="${v.c}" title="${v.w}. Win chance if you give no orders and fire no specials, from ${v.n} simulated fights">${v.t}</b><span class="dim" title="Ships lost on average without orders">${ic('lair')}${(c.l/c.n).toFixed(1)}</span>`:'…'}
+function fcLine(){const a=fcTxt(BT.fc[G.form]),b=fcTxt(BT.fs[G.form]);return `<b>Hands off:</b> ${a?`<b class="${a.c}">${a.w}${a.n<10?'':', '+a.t}</b>`:'…'} <b>Specials used well:</b> ${b?`<b class="${b.c}">${b.w}${b.n<10?'':', '+b.t}</b>`:'…'} <span class="dim">Forecast from simulated fights${a?` (${a.n})`:''}. Good orders, like all guns on one ship, beat both.</span>`}
+/* Refresh only the figures, so the panel is not rebuilt under the player's finger. */
+function fcShow(){for(const k in FORM){const e=document.getElementById('fc-'+k);if(e)e.innerHTML=fcCell(k)}const l=document.getElementById('fcLine');if(l)l.innerHTML=fcLine()}
+/* One line on the enemy: what kind of fleet it is and which unusual ships are in it. */
+function intel(e){const D=DOC[docOf(e)],E=[...new Set(e.map(s=>s.el).filter(k=>ELT[k]))];return `<b class="red">${D.n}.</b> ${D.d}${E.map(k=>` <b class="red">${ELT[k].n}:</b> ${ELT[k].d}`).join('')}`}
 const mineAll=()=>BT.B.u.filter(u=>u.side==0&&u.alive&&u.cls!='ftr'&&!ESC(u.cls));
 function members(){const s=BT.sel;if(s==null)return[];const a=mineAll();return s=='all'?a:a.filter(u=>s.includes(u.id))}
 const squad=id=>{const u=BT.B.u[id-1];return u&&u.cls=='int'?BT.B.u.filter(x=>!x.side&&x.cls=='int').map(x=>x.id):[id]};
@@ -837,7 +918,7 @@ const FD={line:[[15,4],[15,10],[15,16],[7,7],[7,13]],wedge:[[18,10],[13,5],[13,1
 const fdia=k=>`<svg class="fd" viewBox="0 0 24 20" aria-hidden="true">${FD[k].map(([x,y])=>`<path d="M${x+3} ${y}l-5 2.200 1.200-2.200L${x-2} ${y-2.2}z"/>`).join('')}</svg>`;
 function renderBtCtl(){const el=$('#btCtl');if(!el||BT.done)return;const top=el.scrollTop;
  if(BT.phase=='deploy'){const f=G.form;
-  el.innerHTML=`<div class="forms"><button class="btn pri go" data-a="fight">${ic('atk')}<span>Engage</span></button>${Object.keys(FORM).map(k=>{const no=formOK(k,BT.mine),c=BT.fc[k],w=c?c.w/c.n:0;return `<button class="fcard ${f==k?'on':''}" data-a="form" data-v="${k}" title="${no?'Not available: '+no:FORM[k].d}" ${no?'disabled':''}>${fdia(k)}<span><b>${FORM[k].n}</b><span class="row">${no?ic('lock'):c?`<b class="${w>=.7?'mint':w>=.4?'amb':'red'}" title="Win chance on autopilot, from simulated fights">${Math.round(w*100)}%</b><span class="dim" title="Ships lost on average">${ic('lair')}${(c.l/c.n).toFixed(1)}</span>`:'…'}</span></span></button>`}).join('')}<span class="fcard foe2" title="Enemy formation: ${FORM[BT.eform].n}">${fdia(BT.eform)}<span><b class="red">Enemy</b><span class="dim">${FORM[BT.eform].n}</span></span></span></div><p class="intel"><b class="red">${DOC[docOf(BT.enemy)].n}.</b> ${DOC[docOf(BT.enemy)].d}</p>${shipCards()}${orderRow()}`}
+  el.innerHTML=`<div class="forms"><button class="btn pri go" data-a="fight">${ic('atk')}<span>Engage</span></button>${Object.keys(FORM).map(k=>{const no=formOK(k,BT.mine);return `<button class="fcard ${f==k?'on':''}" data-a="form" data-v="${k}" title="${no?'Not available: '+no:FORM[k].d}" ${no?'disabled':''}>${fdia(k)}<span><b>${FORM[k].n}</b><span class="row" id="fc-${k}">${no?ic('lock'):fcCell(k)}</span></span></button>`}).join('')}<span class="fcard foe2" title="Enemy formation: ${FORM[BT.eform].n}">${fdia(BT.eform)}<span><b class="red">Enemy</b><span class="dim">${FORM[BT.eform].n}</span></span></span></div><p class="intel fcl" id="fcLine">${fcLine()}</p><p class="intel">${intel(BT.enemy)}</p>${shipCards()}${orderRow()}`}
  else el.innerHTML=shipCards()+specials()+orderRow();
  el.scrollTop=top;liveCards()}
 function frame(ts){if(!BT||BT.done)return;const dt=Math.min(.05,(ts-(BT.last||ts))/1000);BT.last=ts;
@@ -1407,23 +1488,29 @@ function drawBattle(){if(!BT)return;if(R3)return draw3();const c=$('#bc');if(!c)
   if(u.side==1&&members().some(m=>m.foc==u.id)){x.strokeStyle='#e6f0fa';x.lineWidth=1.5;x.setLineDash([5,4]);x.beginPath();x.arc(u.x,u.y,u.cls=='drd'?44:26,0,7);x.stroke();x.setLineDash([])}}
  for(const f of B.fx){if(f.type!='boom')continue;const p=1-f.life/f.max;x.globalAlpha=1-p;x.strokeStyle=COL[f.side];x.lineWidth=2;x.beginPath();x.arc(f.x,f.y,f.r*(.3+p),0,7);x.stroke()}
  x.globalAlpha=1}
-function finishBattle(){SND.hush();SND.play(BT.B.over=='win'?'win':BT.B.over=='retreat'?'warp':'lose',{ui:1});const B=BT.B,ctx=BT.ctx;let res=B.over,dead=0;const lost=[],L=[],LOD=B.u.find(u=>u.cls=='lod'&&u.side===0&&u.alive),vet=[];
- G.fleet=G.fleet.filter(s=>{const u=B.u.find(u=>u.sid===s.id&&u.side===0);if(u&&u.alive){s.hp=Math.max(1,Math.round(u.hp));if(res=='win')s.xp=(s.xp||0)+1;return true}lost.push(s.name+' ('+CL[s.cls].n+')');if(LOD&&s.xp)vet.push(s.xp);dead+=needOf(s);return false});
+function finishBattle(){SND.hush();SND.play(BT.B.over=='win'?'win':BT.B.over=='retreat'?'warp':'lose',{ui:1});const B=BT.B,ctx=BT.ctx;let res=B.over,dead=0;const tow=[],lost=[],L=[],LOD=B.u.find(u=>u.cls=='lod'&&u.side===0&&u.alive),vet=[];
+ G.fleet=G.fleet.filter(s=>{const u=B.u.find(u=>u.sid===s.id&&u.side===0);if(u&&u.alive){s.hp=Math.max(1,Math.round(u.hp));if(res=='win')s.xp=(s.xp||0)+1;return true}if(res=='win'&&Math.random()<BAL.tow){s.hp=Math.max(1,Math.round(stats(s).maxHp*BAL.towHull));s.xp=(s.xp||0)+1;tow.push(s.name);return true}lost.push(s.name+' ('+CL[s.cls].n+')');(BT.gone=BT.gone||[]).push(s);if(LOD&&s.xp)vet.push(s.xp);dead+=needOf(s);return false});
  if(!G.fleet.length)res='lose';
  if(B.freightLost&&G.missions.some(m=>m.type=='escort')){G.missions=G.missions.filter(m=>m.type!='escort');L.push('<span class="red">The freighter was lost. Escort contract void.</span>')}
- let head='',next;{const sv=LOD&&res!='lose'?dead:res=='win'&&G.fa!=3?Math.floor(dead/2):0;if(sv&&LOD)G.vets=(G.vets||[]).concat(vet).slice(-6);G.ppl=Math.max(crewOf(G.fleet),G.ppl-dead+sv);if(dead&&LOD&&sv)L.push(`<span class="mint">The Lodestar's lifeboats brought all ${dead} crew home.</span>${vet.length?' The veterans will take over your next ships.':''}`);else if(dead)L.push(`<span class="red">${dead} crew lost with their ships</span>${sv?`, ${sv} picked up from lifepods`:res=='retreat'?'. Nobody could go back for them':''}.`);
+ let head='',next;{const sv=LOD&&res!='lose'?dead:G.fa!=3?Math.floor(dead*(res=='win'?BAL.pods:BAL.podsLost)):0;if(sv&&LOD)G.vets=(G.vets||[]).concat(vet).slice(-6);G.ppl=Math.max(crewOf(G.fleet),G.ppl-dead+sv);if(dead&&LOD&&sv)L.push(`<span class="mint">The Lodestar's lifeboats brought all ${dead} crew home.</span>${vet.length?' The veterans will take over your next ships.':''}`);else if(dead)L.push(`<span class="red">${dead} crew lost with their ships</span>${sv?`, ${sv} picked up from lifepods`:res=='retreat'?'. Nobody could go back for the rest':''}.`);
   if(res=='win'&&G.fa==3){const a=Math.min(cap()-G.ppl,Math.max(1,Math.round(crewOf(BT.enemy)*.4)));G.ppl+=a;const t=Math.max(1,Math.round(crewOf(BT.enemy)*.4)),al=BT.enemy.filter(e=>e.fa!=1);G.asm=(G.asm||0)+t;G.asmN=(G.asmN||0)+Math.round(crewOf(al)*.4);L.push(`<span class="mint">${t} crew assimilated.</span> ${a} join your ships${t>a?`, ${t-a} go into the cores`:''}.`);
    if(alarm()>=100&&BT.enemy.some(e=>e.fa===0)&&BT.enemy.some(e=>e.fa==2)){G.calm=(G.calm||0)+20;L.push('The coalition is scattered for a while.')}}
   if(G.seed){const u=B.u.find(u=>u.sid=='sed');if(u&&u.alive)G.seed.hp=Math.max(1,Math.round(u.hp));else{seedLost();L.push('<span class="red">The seed ship is dead.</span> Another will ripen at Anchorage in twenty days.')}}}
- if(res=='win'){const mass=BT.enemy.reduce((a,e)=>a+CL[e.cls].mass,0),c=Math.round(mass*R(16,24)),d=(has('sci')?1:0)+(cur().depth>=3?1:0);G.cr+=c;G.data+=d;head='Hostiles destroyed';L.unshift(`Salvage: <span class="amb">+${c} cr</span>${d?`, <span class="mint">+${d} data</span>`:''}.${G.fa==3?'':' Surviving crews gain experience.'}`);log(`Won an engagement at ${cur().name}.`+(lost.length?` Lost ${lost.length}.`:''));next=ctx.onWin}
- else if(res=='retreat'){head='Fleet withdrew';const back=sys(G.prev);L.unshift(`The flotilla jumps back to ${back.name}.`);log(`Retreated from ${cur().name}.`);next=()=>{const a=G.cur;G.cur=G.prev;G.pos=cur().fb;G.prev=a;G.sel=G.cur;G.day+=1;renderAll()}}
- else{head='Flotilla lost';next=rescue}
+ if(res=='win'){const mass=BT.enemy.reduce((a,e)=>a+CL[e.cls].mass,0),c=Math.round(mass*R(...BAL.salvage)),d=(has('sci')?1:0)+(cur().depth>=3?1:0);G.cr+=c;G.data+=d;head='Hostiles destroyed';L.unshift(`Salvage: <span class="amb">+${c} cr</span>${d?`, <span class="mint">+${d} data</span>`:''}.${G.fa==3?'':' Surviving crews gain experience.'}`);log(`Won an engagement at ${cur().name}.`+(lost.length?` Lost ${lost.length}.`:''));next=ctx.onWin}
+ else if(res=='retreat'){head='Fleet withdrew';const back=sys(G.prev==null?0:G.prev);L.unshift(`The flotilla jumps back to ${back.name}.`);log(`Retreated from ${cur().name}.`);next=()=>{const a=G.cur;G.cur=G.prev==null?0:G.prev;G.pos=cur().fb;G.prev=a;G.sel=G.cur;G.day+=1;renderAll()}}
+ else{head='Flotilla lost';G.wreck=pick(BT.gone||[null]);next=rescue}
+ if(tow.length)L.push(`<span class="amb">Wrecked but towed home:</span> ${tow.join(', ')}. Crew alive, hull in pieces: repair before you fly on.`);
  if(lost.length)L.push('<span class="red">Lost:</span> '+lost.join(', '));
  BT.next=next;save();
  $('#btCtl').innerHTML=`<h3 style="font-size:24px;margin-top:10px" class="${res=='win'?'amb':'red'}">${head}</h3>${L.map(l=>`<p>${l}</p>`).join('')}<div class="row end"><button class="btn pri" data-a="endbattle">Continue</button></div>`}
-function rescue(){if(G.seed)seedLost();G.cur=0;G.pos=sys(0).fb;G.prev=null;G.sel=0;G.day+=15;G.cr=Math.floor(G.cr/2);G.missions=[];G.fuel=Math.max(G.fuel,20);G.fleet=[newShip(G.fa?'frg':'drv',G.fa)];G.ppl=Math.min(cap(),Math.max(4,G.ppl));
- log('<span class="red">Flotilla lost.</span> A tug hauled the lifepods back to Anchorage.');
- dialog('Hauled home',`<p>Every ship is gone. A salvage tug brought the survivors back to Anchorage, fifteen days and half your credits later.</p><p>Your side signs over one more ship. Ships in reserve are still yours. Open contracts are void. Research is kept.</p>`,[{t:'Start again from Anchorage',p:1}])}
+/* One ship left and no money for a second: the starbase signs one over, now and then. */
+function relief(){const c=G.fa?'frg':'drv';if(G.fleet.length+dock().length>1||G.cr>=CL[c].cost||(G.reliefD!=null&&G.day-G.reliefD<BAL.reliefDays))return false;G.reliefD=G.day;const s=newShip(c,G.fa);G.fleet.push(s);G.ppl=Math.min(Math.max(cap(),crewOf(G.fleet)),Math.max(G.ppl,crewOf(G.fleet)));log(`<span class="mint">Your side signs over the ${s.name}</span>, a used ${CL[c].n}. One ship is not a flotilla.`);return true}
+/* The whole fleet is gone: two ships, some money and a quiet stretch to rebuild in. Numbers: BAL. */
+function rescue(){if(G.seed)seedLost();const w=G.wreck,home=sys(0),cr0=G.cr;G.wreck=null;G.cur=0;G.pos=home.fb;G.prev=0;G.sel=0;G.day+=BAL.rescueDays;G.lag=(G.lag||0)+BAL.rescueDays;G.easeD=G.day;G.best=0;G.cr=Math.max(BAL.rescueMin,Math.floor(G.cr*(1-BAL.rescueCr)));G.missions=[];G.fuel=Math.max(G.fuel,20);
+ for(const s of G.sys){if(!s.done)s.den=null;s.fore=null;s.missions=null;for(const p of s.pl||[])if(p.mis)p.mis=null}
+ G.fleet=[newShip(G.fa?'frg':'drv',G.fa)];if(w&&CL[w.cls]){w.hp=Math.max(1,Math.round(stats(w).maxHp*.4));G.fleet.unshift(w)}else G.fleet.push(newShip(G.fa?'frg':'lmp',G.fa));G.ppl=Math.min(Math.max(cap(),crewOf(G.fleet)),Math.max(crewOf(G.fleet)+1,G.ppl));if(!home.missions)home.mday=null;
+ log('<span class="red">Flotilla lost.</span> A tug hauled the survivors back to Anchorage.');
+ dialog('Hauled home',`<p>A salvage tug brought the survivors back to Anchorage. It took ${BAL.rescueDays} days${cr0>G.cr?` and <b class="amb">${cr0-G.cr} cr</b>`:''}.</p><p>${w?`It also dragged home what is left of the <b>${w.name}</b>, your ${CL[w.cls].n}, and your side signs over a ${CL[G.fleet[1].cls].n}.`:'Your side signs over two ships.'} Ships in reserve and all research are still yours. Open contracts are void.</p><p>The enemy thinks you are finished. For the next ${BAL.easeDays} days their patrols are fewer and weaker: use the time.</p>`,[{t:'Start again from Anchorage',p:1}])}
 
 /* ---------- UI ---------- */
 function openSheet(html,narrow){$('#modal').classList.remove('dockm');const s=$('#sheet');$('#modal').classList.remove('full');s.className='sheet'+(narrow?' narrow':'');s.innerHTML=html;$('#modal').hidden=false;s.scrollTop=0;const b=s.querySelector('.btn.pri')||s.querySelector('button');b&&b.focus()}
@@ -1502,7 +1589,7 @@ function fleetTile(s,res){const st=stats(s),r=s.hp/st.maxHp,no=res?crewNo(G.flee
 function fleetCol(b){const ab=crewOf(G.fleet),fr=freeCrew(),c=cap(),full=G.ppl>=c,cm=cmdsOf(G.fleet);
  return `<div class="bh">${ic('fleet')} Your fleet <span>${cm}/${HULLS}</span></div>${G.fleet.map(s=>fleetTile(s)).join('')}${cm<HULLS?`<button class="ft add" data-a="tab" data-v="yard">${ic('plus')} ${fr>1?'Room for another ship':fr?'Room, but only 1 crew free':'Room, but no free crew'}</button>`:''}
  <div class="bh">${ic('crew')} Crew <span><b class="mint">${fr}</b> free</span></div><div class="seats" title="${ab} aboard, ${fr} free, room for ${Math.max(0,c-G.ppl)} more">${Array.from({length:Math.max(c,G.ppl)},(_,i)=>`<i class="${i<ab?'on':i<G.ppl?'fr':''}">${ic('crew')}</i>`).join('')}</div>
- ${full?`<button class="lnk" data-a="tab" data-v="lab">${ic('lab')} Quarters full. Research more room</button>`:G.fa==0?`<div class="row">${[1,5].map(n=>{const k=Math.min(n,c-G.ppl,recruits(b));return n==5&&k<2?'':`<button class="btn sm" data-a="hire" data-v="${n}" ${G.cr<HIRE*(n==5?k:1)||!recruits(b)?'disabled':''}>${ic('plus')} ${n==5?k:1} · ${HIRE*(n==5?k:1)} cr</button>`}).join('')}<span class="dim">${recruits(b)?'':'Nobody looking for work here'}</span></div>`:`<p class="dim">${G.fa==2?`Next one grown in ${GROW-(G.day-G.cday)} days`:'Win battles to assimilate more'}</p>`}
+ ${full?`<button class="lnk" data-a="tab" data-v="lab">${ic('lab')} Quarters full. Research more room</button>`:G.fa==0?`<div class="row">${[1,5].map(n=>{const k=Math.min(n,c-G.ppl,recruits(b));return n==5&&k<2?'':`<button class="btn sm" data-a="hire" data-v="${n}" ${G.cr<HIRE*(n==5?k:1)||!recruits(b)?'disabled':''}>${ic('plus')} ${n==5?k:1} · ${HIRE*(n==5?k:1)} cr</button>`}).join('')}<span class="dim">${recruits(b)?'':'Nobody looking for work here'}</span></div>`:`<p class="dim">${growDays()?`Next one ${G.fa==3?'recast':'grown'} in ${Math.max(1,growDays()-(G.day-G.cday))} days`:'Win battles to assimilate more'}</p>`}
  ${dock().length?`<div class="bh">${ic('dock')} Reserve <span>${dock().length}/${DOCKMAX}</span></div>${dock().map(s=>fleetTile(s,1)).join('')}`:''}`}
 function yardHtml(){const R0=ROST(YFA);if(!R0.includes(YSEL))YSEL=R0[1];const k=YSEL,c=CL[k],o={cls:k,fa:YFA,xp:0},st=stats(o),cost=yCost(k),lock=c.req&&!G.res[c.req],no=crewNo(G.fleet.concat(o)),need=needOf(o),fr=freeCrew(),poor=G.cr<cost,rf=dock().length>=DOCKMAX,F={};stockOf(k,YFA).forEach(m=>F[m]=(F[m]||0)+1);
  const tile=x=>{const q=CL[x],l=q.req&&!G.res[q.req],p=yCost(x),n=needOf({cls:x,fa:YFA});return `<button class="yt ${x==k?'on':''} ${l?'lk':''}" data-a="ysel" data-v="${x}">${shotImg(x,YFA)}${l?`<em>${ic('lock')}</em>`:''}<b>${ic(x)} ${q.n}</b><i>${JOB[x]}</i><span class="row">${chip('cr',p,'Price',p>G.cr?'red':'amb')}${chip('crew',n,'Crew needed',n>fr?'red':'mint')}</span></button>`};
@@ -1649,15 +1736,15 @@ function thumbs(){if(TH===false||!window.THREE)return false;if(!TH){try{const T=
  if(!TH.raf)TH.raf=requestAnimationFrame(thFrame);return true}
 function thFrame(ts){TH.raf=0;if(MODE!='pick'&&MODE!='base')return;TH.raf=requestAnimationFrame(thFrame);takeShots();if(MODE!='pick'&&BTAB=='ship'){if(SV=='mods')fitFrame(ts);return}if(MODE=='base'&&BTAB!='yard')return;thSize(520,300);TH.cam.aspect=520/300;TH.cam.updateProjectionMatrix();
  for(const c of document.querySelectorAll('canvas.mv')){const k=c.dataset.m,fa=+c.dataset.f||0,ky=k+fa;let m=TH.m[ky];if(!m){m=TH.m[ky]=model(k,0,stockOf(k,fa),fa);TH.sc.add(m)}for(const o in TH.m)TH.m[o].visible=o==ky;m.rotation.y=ts/1000*.5+k.charCodeAt(0);rigStep(m,null,ts/1000,(ts-(m.userData.lt||ts))/1000,0,'yard');m.userData.lt=ts;const d=(SR0[k]||30)*4*Math.pow(200/HLEN[k],.24);TH.cam.position.set(0,d*.32,d);TH.cam.lookAt(0,0,0);TH.rn.render(TH.sc,TH.cam);c.getContext('2d').drawImage(TH.rn.domElement,0,0,c.width,c.height)}}
-const repCost=s=>Math.ceil((stats(s).maxHp-s.hp)/4);
+const repCost=s=>Math.ceil((stats(s).maxHp-s.hp)/BAL.repair);
 const upCost=(s,k)=>Math.round(CL[s.cls].cost*.25*(s.up[k]+1));
 
 const ACT={
  snd(){SND.toggle();sndUI()},
  music(){SND.music();sndUI()},
  wake(){if(G.fa!=2||G.seed||G.end||G.ppl<SEEDCREW||G.cur!=0||G.day<(G.seedDay||0))return;G.seed={hp:null,d:G.day};log('<span class="mint">The seed ship is awake.</span> Everyone will want it.')},
- plant(){if(!G.seed||!cur().cradle||G.end)return;startBattle(genEnemy(17+G.day/90,8,false,0),{title:'The Cradle',onWin:()=>{if(!G.seed){dialog('The seed is gone',`<p>The blockade is broken, but the seed died in the fight. A new one will ripen at Anchorage in twenty days.</p>`,[{t:'Fly on',p:1}]);return}G.seed=null;ending('The Cradle blooms',['The seed ship sinks into warm oceans, its husk opens, and the first roots take hold.',`${G.ppl} of your brood are there to see it. The Iskari have a second home.`]);renderAll2()}})},
- converge(){if(G.fa!=3||(G.asm||0)<ASM||G.end)return;startBattle(coalition(21+G.day/90),{title:'Convergence',onWin:()=>{ending('Convergence',['The last coalition flagship goes silent. Its crew does not.',`${G.asm} minds now run in the Foundry. There is nobody left to disagree.`]);renderAll2()}})},
+ plant(){if(!G.seed||!cur().cradle||G.end)return;startBattle(genEnemy(foePow('cradle',8,cday(),fieldStr(),easeK()),8,false,0),{title:'The Cradle',onWin:()=>{if(!G.seed){dialog('The seed is gone',`<p>The blockade is broken, but the seed died in the fight. A new one will ripen at Anchorage in twenty days.</p>`,[{t:'Fly on',p:1}]);return}G.seed=null;ending('The Cradle blooms',['The seed ship sinks into warm oceans, its husk opens, and the first roots take hold.',`${G.ppl} of your brood are there to see it. The Iskari have a second home.`]);renderAll2()}})},
+ converge(){if(G.fa!=3||(G.asm||0)<ASM||G.end)return;startBattle(coalAt('converge'),{title:'Convergence',onWin:()=>{ending('Convergence',['The last coalition flagship goes silent. Its crew does not.',`${G.asm} minds now run in the Foundry. There is nobody left to disagree.`]);renderAll2()}})},
  askNew(){sidePick(true)},
  side(f){closeSheet();newGame(+f);YFA=+f;renderAll()},
  dlg(i){const b=DLG[+i];closeSheet();b&&b.fn&&b.fn()},
@@ -1668,7 +1755,7 @@ const ACT={
  crep(){const c=Math.ceil(G.fleet.reduce((a,f)=>a+repCost(f),0)*1.4);if(!c||G.cr<c)return;G.cr-=c;G.fleet.forEach(f=>f.hp=stats(f).maxHp)},
  skim(){const p=bodyAt();if(p.t!='gas'||(p.skim&&G.day-p.skim<6))return;G.day+=1;p.skim=G.day;G.fuel=Math.min(99,G.fuel+8);log(`Skimmed ${bName(cur(),G.pos)}. +8 fuel`)},
  plot(v){G.sel=+v;if(+v!=G.cur)setView('map')},
- dock(){if(cur().type!='base'||!atF())return;MODE='base';BTAB='yard';YFA=G.fa||0},
+ dock(){if(cur().type!='base'||!atF())return;relief();MODE='base';BTAB='yard';YFA=G.fa||0},
  close(){closeSheet()},
  formed(){if(MODE!='none')return;seedFP();FE={sel:G.fleet[0].id,drag:null};MODE='form'},
  fesel(v){FE.sel=v},
@@ -1718,9 +1805,9 @@ const ACT={
  alt(v){BT.alt=clamp(BT.alt+ +v,-160,160);renderBtCtl()},
  mapz(v){if(MC.view=='orr'&&LV){if(v=='0'){LV.oseen=null;LV.oel=.62;LV.oaz=.4}else LV.od=clamp(LV.od/+v,150,1500);return}if(MC.view=='sys'&&LV){if(v=='0'){LV.az=-.75;LV.el=.28;LV.dist=520}else LV.dist=clamp(LV.dist/+v,160,1150);return}if(v=='0')mapHome();else mapZoom(+v)},
  view(v){if(!BUSY&&v)setView(v)},
- scanj(){const s=sys(G.sel);if(!has('sci')||!cur().links.includes(s.id))return;const e=rollEncounter(s,!s.visited);s.fore={day:G.day,enemy:e?e.enemy:null,why:e?e.why:''};if(!s.done&&!s.den){if(s.type=='den')s.den=genEnemy(threat(s)*1.35,s.depth,false,owner(s));if(s.type=='lair'&&!G.won)s.den=genEnemy(9.5+G.day/90,s.depth,true)}log(`Scanned the jump to ${s.name}: ${e?e.enemy.length+' hostiles waiting':'clear'}.`)},
- wait(){const s=cur();G.day+=1;G.fleet.forEach(f=>{const m=stats(f).maxHp;f.hp=Math.min(m,f.hp+Math.ceil(m*.05))});log('Held position for a day. Crews patched what they could.');if(s.type!='base'&&G.day>3&&Math.random()<.1+.02*s.depth)contact(genEnemy(threat(s),s.depth,false,owner(s)),FAC[owner(s)].pl+' found the fleet at rest.',()=>renderAll())},
- fight(){if(BT){BT.phase='fight';renderBtCtl()}},
+ scanj(){const s=sys(G.sel);if(!has('sci')||!cur().links.includes(s.id))return;const e=rollEncounter(s,!s.visited);s.fore={day:G.day,enemy:e?e.enemy:null,why:e?e.why:''};if(!s.done&&!s.den){if(s.type=='den')s.den=foesAt('den',s);if(s.type=='lair'&&!G.won)s.den=foesAt('lair',s)}log(`Scanned the jump to ${s.name}: ${e?e.enemy.length+' hostiles waiting':'clear'}.`)},
+ wait(){const s=cur();G.day+=1;G.fleet.forEach(f=>{const m=stats(f).maxHp;f.hp=Math.min(m,f.hp+Math.ceil(m*.05))});log('Held position for a day. Crews patched what they could.');if(s.type!='base'&&G.day>3&&Math.random()<(.1+.02*s.depth)*preyK())contact(foesAt('wait',s),FAC[owner(s)].pl+' found the fleet at rest.',()=>renderAll())},
+ fight(){if(BT){BT.phase='fight';if(BT.fcStop)BT.fcStop();renderBtCtl()}},
  zoom(v){if(R3){camZoom(+v);if(BT.done)drawBattle()}},
  fs(){const b=$('#fsBtn');if(document.fullscreenElement){document.exitFullscreen();return}const m=$('#modal');try{const q=m.requestFullscreen?m.requestFullscreen():Promise.reject();q.catch(()=>{if(b){b.title='Fullscreen is blocked here';b.disabled=true}})}catch(e){if(b){b.title='Fullscreen is blocked here';b.disabled=true}}},
  speed(v){v=+v;if(v==0)BT.paused=!BT.paused;else{BT.paused=false;BT.speed=v}renderBtCtl()},
@@ -1849,10 +1936,12 @@ function setView(v){const B=document.querySelectorAll('[data-a=view]');if(v!='ma
  MC.view=v;const m=v=='map';B.forEach(b=>b.classList.toggle('on',b.dataset.v==v));$('#loc').hidden=m;$('#lov').hidden=v!='orr';$('#lvl').hidden=m;$('#map').style.visibility=m?'':'hidden';
  $('#maph').textContent=v=='orr'?'Click a planet to fly there':'';
  if(!m){if(v=='orr'){$('#lvl').textContent=`${cur().name} · ${STAR[cur().star].n}`;LV.hov=null}else lvSync();if(!LV.raf)LV.raf=requestAnimationFrame(lvFrame)}}
-function rollEncounter(s,first){if(G.fa==3&&!G.end&&s.type!='base'&&alarm()>=100&&Math.random()<.4)return{enemy:coalition(Math.max(6,threat(s))*1.05),why:'The coalition has found you: Concord and Iskari, side by side.'};
- const hot=G.seed?1.6:1;if(G.missions.some(m=>m.type=='escort'&&m.to==s.id))return{enemy:genEnemy(threat(s),s.depth,false,owner(s)),why:FAC[owner(s)].pl+' were waiting for the freighter.'};
- if(!['base','den','lair'].includes(s.type)&&G.day>3){const p=Math.min(.5,first?.14+.05*s.depth:.07+.03*s.depth);if(Math.random()<p*hot)return{enemy:genEnemy(threat(s),s.depth,false,owner(s)),why:G.seed?FAC[owner(s)].pl+' have smelled the seed.':FAC[owner(s)].pl+' drop out of the dark.'}}return null}
-function riskTag(e){const r=power(e)/Math.max(.1,power(G.fleet));return `<span class="tag ${r<.72?'g':r<1.05?'a':'h'}">${r<.72?'Low risk':r<1.05?'Even fight':'High risk'}</span>`}
+function rollEncounter(s,first){if(G.fa==3&&!G.end&&s.type!='base'&&alarm()>=100&&Math.random()<.4*preyK())return{enemy:coalAt('union'),why:'The coalition has found you: Concord and Iskari, side by side.'};
+ const hot=(G.seed?1.6:1)*preyK();if(G.missions.some(m=>m.type=='escort'&&m.to==s.id))return{enemy:foesAt('ambush',s),why:FAC[owner(s)].pl+' were waiting for the freighter.'};
+ if(!['base','den','lair'].includes(s.type)&&G.day>3){const p=Math.min(.5,first?.14+.05*s.depth:.07+.03*s.depth);if(Math.random()<p*hot)return{enemy:foesAt('ambush',s),why:G.seed?FAC[owner(s)].pl+' have smelled the seed.':FAC[owner(s)].pl+' drop out of the dark.'}}return null}
+/* Rough win chance on autopilot with specials, from strength alone. The battle screen simulates the real thing. */
+const winGuess=e=>1/(1+Math.pow(power(e)/Math.max(.1,power(G.fleet)),BAL.odds));
+function riskTag(e){const w=winGuess(e);return `<span class="tag ${w>.8?'g':w>.42?'a':'h'}" title="From strength alone. Good orders can beat a stronger fleet">${w>.8?'Low risk':w>.42?'Even fight':'High risk'}</span>`}
 /* ---------- chart: a 3D star chart drawn on a 2D canvas with its own orbit camera ---------- */
 const MC={p:[500,320,0],o:[0,0],d:0,az:0,el:.62,zoom:1,view:'map',back:0};let MP={};
 /* The chart rotates and zooms around the selected system. MC.p is that pivot; MC.o keeps it at the same place on screen (in chart units) and MC.d at the same depth, so changing the selection never makes the view jump. */
@@ -1905,7 +1994,7 @@ document.addEventListener('keydown',e=>{if(e.key=='Escape'&&(MODE=='base'||MODE=
 function reslot(s,fa){const S=slotsOf(s.cls,fa),old=fitOf(s).filter(Boolean),st=stockOf(s.cls,fa),out=S.map(()=>null);let left=lay(s.cls,fa).pw;
  for(const ex of [1,0])for(let i=0;i<old.length;i++){const m=old[i];if(!m||!MD[m]||MD[m].pw>left)continue;const k=S.findIndex((sl,j)=>!out[j]&&fits(m,sl)&&(!ex||MD[m].s==sl.s));if(k>=0){out[k]=m;left-=MD[m].pw;old[i]=null}}
  S.forEach((sl,j)=>{if(!out[j]&&MD[st[j]].pw<=left){out[j]=st[j];left-=MD[st[j]].pw}});return out}
-function migrate(){migrate3();if(G.fitv>=6)return;G.fitv=6;G.asm=G.asm||0;G.asmN=G.asmN||0;if(G.fa==0&&G.won)G.end=true;if(G.fa==2&&!cradle())setCradle()}
+function migrate(){if(G.prev==null)G.prev=0;migrate3();if(G.fitv>=6)return;G.fitv=6;G.asm=G.asm||0;G.asmN=G.asmN||0;if(G.fa==0&&G.won)G.end=true;if(G.fa==2&&!cradle())setCradle()}
 function migrate3(){if(G.fa==null)G.fa=0;const had=G.ppl!=null;if(!had)G.ppl=99;migrate2();if(G.fitv>=5)return;G.fitv=5;if(!had)G.ppl=cap();
  while(G.fleet.length>1&&crewNo(G.fleet)){const s=G.fleet.pop();G.dock.push(s)}
  log('Your crews are people now. Lose a ship and you lose its crew; hire new ones at starbases. Six ships fly together, interceptors as one squad.')}
@@ -1919,7 +2008,7 @@ function migrate1(){migrate0();if(G.fitv>=3)return;G.fitv=3;let n=0;for(const s 
 function migrate0(){if(G.fitv==1){let b=0;for(const s of G.fleet)if(s.cls=='frg'&&s.fit&&s.fit.length==4){const f=s.fit.slice(),w=[0,1].map(i=>{const m=f[i];if(m&&MD[m].s!='S'){b+=MD[m].cr-MD.acn.cr;return'acn'}return m||null});s.fit=[w[0],w[1],'las',f[2],f[3]];if(pwUse(s.fit)>CL.frg.pw)s.fit[2]='gat';if(pwUse(s.fit)>CL.frg.pw)s.fit[2]=null}
   if(b)log(`Frigates now carry light weapons only. Medium guns were traded in for ${b} cr.`);G.cr+=b;const fix=a=>a&&a.forEach(e=>{if(e.cls=='frg')e.fit=randFit('frg',3)});G.missions.forEach(m=>fix(m.enemy));for(const s of G.sys){fix(s.den);if(s.fore)fix(s.fore.enemy);(s.missions||[]).forEach(m=>fix(m.enemy))}G.fitv=2}
  if(G.fitv)return;G.fitv=2;for(const s of G.fleet){if(!s.fit){const old={int:60,frg:130,sci:100,dst:340,cmd:220,art:110,car:300}[s.cls]||100;const r=clamp(s.hp/(old*(1+.2*((s.up||{}).a||0))),.1,1);s.fit=STOCK[s.cls].slice();s.hp=Math.round(stats(s).maxHp*r)}}
- const l=G.res.cmd||0;if(l>2){let b=0;for(let i=2;i<l;i++)b+=2+i;G.res.cmd=2;G.data+=b;log(`Fleet doctrine changed: five ships at most. ${b} research data refunded.`)}for(const s of G.sys)s.den=null,s.fore=null,s.missions=null;for(const m of G.missions)if(m.enemy)m.enemy=genEnemy(threat(sys(m.to)),sys(m.to).depth)}
+ const l=G.res.cmd||0;if(l>2){let b=0;for(let i=2;i<l;i++)b+=2+i;G.res.cmd=2;G.data+=b;log(`Fleet doctrine changed: five ships at most. ${b} research data refunded.`)}for(const s of G.sys)s.den=null,s.fore=null,s.missions=null;for(const m of G.missions)if(m.enemy)m.enemy=foesAt('bounty',sys(m.to))}
 function start(d){sndUI();try{loadGLBs()}catch(e){}
  const old=g=>{if(g&&g.sys)for(const s of g.sys)if(!s.pl){genBodies(s);if(s.visited)s.pl[s.fb].v=1;s.missions=null}if(g&&g.pos==null&&g.sys)g.pos=g.sys[g.cur].fb};G=(d&&d.G&&d.G.v==1)?d.G:load();old(G);const fresh=!G;if(!G)newGame(0);YFA=G.fa||0;if(G.sel==null)G.sel=G.cur;G.sys.forEach(s=>{if(s.z==null)s.z=Math.round(R(-130,130))});if(!FORM[G.form])G.form='line';migrate();YFA=G.fa;renderAll();if(fresh)sidePick(false);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawMap)}
 if(typeof window!=='undefined'){window.claude?.hot?.snapshot?.(()=>({G}));
