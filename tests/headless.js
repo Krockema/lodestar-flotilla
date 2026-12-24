@@ -1,0 +1,8 @@
+/* Loads the whole game script in node with a dummy page, so scripts can play the real campaign rules without a browser.
+   load(root) returns a function run(code): evaluates code inside the game's own scope. */
+const fs=require('fs'),path=require('path');
+module.exports=(root)=>{root=root||path.join(__dirname,'..');const h=fs.readFileSync(path.join(root,'index.html'),'utf8'),a=h.split('<script>'),src=a[a.length-1].split('</script>')[0];
+ const el=()=>{const st={},f=function(){return p},p=new Proxy(f,{get:(t,k)=>k in st?st[k]:k===Symbol.toPrimitive?()=>'':k=='length'?0:k=='value'?'0':k=='hidden'?true:k=='dataset'||k=='style'?(st[k]={}):k=='getBoundingClientRect'?()=>({width:0,height:0,left:0,top:0}):k=='querySelectorAll'?()=>[]:k=='forEach'?()=>{}:k===Symbol.iterator?undefined:k=='then'?undefined:p,set:(t,k,v)=>{st[k]=v;return true},apply:()=>p});return p};
+ const els={},doc=new Proxy({},{get:(t,k)=>k=='querySelectorAll'?()=>[]:k=='querySelector'||k=='getElementById'?s=>els[s]||(els[s]=el()):k=='createElement'?el:k=='addEventListener'?()=>{}:k=='fullscreenElement'||k=='fonts'?null:k=='hidden'?false:k=='body'||k=='documentElement'?el():undefined});
+ const win={addEventListener(){},matchMedia:()=>({matches:false,addEventListener(){}}),devicePixelRatio:1};
+ return new Function('document','window','localStorage','requestAnimationFrame','cancelAnimationFrame','matchMedia','innerWidth','innerHeight','navigator','fetch',src.replace(/if\(typeof window!=='undefined'\)\{window\.claude[\s\S]*$/,'')+'\n;return c=>eval(c)')(doc,win,{getItem:()=>null,setItem(){}},()=>0,()=>{},win.matchMedia,1360,860,{userAgent:'node'},()=>new Promise(()=>{}))};
