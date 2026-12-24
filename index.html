@@ -504,14 +504,14 @@ function axisGap(u,o){const L=(SR[u.cls]||6)*.85,x=u.x-o.x,y=u.y-o.y,z=u.z-o.z,s
 let RKO=null;
 function rockT(B,ax,ay,az,bx,by,bz){let b=2;RKO=null;const dx=bx-ax,dy=by-ay,dz=bz-az,a=dx*dx+dy*dy+dz*dz||1e-9;for(const o of B.rocks){const x=ax-o.x,y=ay-o.y,z=az-o.z,k=x*dx+y*dy+z*dz;if(k>=0)continue;const c=x*x+y*y+z*z-o.r*o.r,D=k*k-a*c;if(D<=0)continue;const t=c<=0?0:(-k-Math.sqrt(D))/a;if(t<=1&&t<b){b=t;RKO=o}}return b}
 /* A shot ends on a rock. a: raw damage. Medium rocks fall apart into harmless pieces. */
-function rockHit(B,o,a,kind,x,y,z){if(kind!='gat'||Math.random()<.5)fxp(B,{x,y,z,r:HITR[kind]||5,life:.3,max:.3,side:2,type:'hit',k:kind,rk:1});if(o.big||o.hp<=0)return;o.hp-=a;if(o.hp<=0){B.rocks=B.rocks.filter(q=>q!==o);B.fx.push({x:o.x,y:o.y,z:o.z,r:o.r,life:.5,max:.5,side:2,type:'rock',id:o.id})}}
+function rockHit(B,o,a,kind,x,y,z){if(kind!='gat'||Math.random()<.5)fxp(B,{x:x+(o.x-x)*.05,y:y+(o.y-y)*.05,z:z+(o.z-z)*.05,r:HITR[kind]||5,life:.3,max:.3,side:2,type:'hit',k:kind,rk:1});if(o.big||o.hp<=0)return;o.hp-=a;if(o.hp<=0){B.rocks=B.rocks.filter(q=>q!==o);B.fx.push({x:o.x,y:o.y,z:o.z,r:o.r,life:.5,max:.5,side:2,type:'rock',id:o.id})}}
 /* Which enemies are behind a rock for this ship, looked up three times a second: u.lb maps their id to the rock. */
 function lookRocks(B,u,foes,dt){if((u.lbT=(u.lbT||0)-dt)>0)return;u.lbT=.3;u.lb=new Map();for(const f of foes)if(rockT(B,u.x,u.y,u.z,f.x,f.y,f.z)<=1)u.lb.set(f.id,RKO)}
 /* The way round a rock that hides the target: sideways, to the side where the line of sight clears first. If that has not worked for 7 seconds, try the next side. */
 function roundRock(u,o,dx,dy,dz,fwd){const k=(o.x-u.x)*dx+(o.y-u.y)*dy+(o.z-u.z)*dz;let x=u.x+dx*k-o.x,y=u.y+dy*k-o.y,z=u.z+dz*k-o.z,l=Math.hypot(x,y,z);if(l<o.r*.12){x=dy*u.oa[2]-dz*u.oa[1];y=dz*u.oa[0]-dx*u.oa[2];z=dx*u.oa[1]-dy*u.oa[0];l=Math.hypot(x,y,z)||1}x/=l;y/=l;z/=l;
  for(let n=Math.floor(u.blkT/7)%4;n>0;n--)[x,y,z]=[dy*z-dz*y,dz*x-dx*z,dx*y-dy*x];return[x+dx*fwd,y+dy*fwd,z+dz*fwd]}
 /* Hulls never sink into a rock: they are eased out and lose the speed they had towards it. Flown by hand, a bump also costs a little. */
-function rockPush(B,al,dt){for(const u of al){if(!u.alive)continue;for(const o of B.rocks){const need=(HW[u.cls]||6)+2,g=axisGap(u,o);if(g>=need)continue;const [x,y,z]=AX,p=Math.min(need-g,(need-g)*dt*6+Math.max(0,need*.75-g));u.x+=x*p;u.y+=y*p;u.z=clamp(u.z+z*p,-240,240);
+function rockPush(B,al,dt){for(const u of al){if(!u.alive)continue;for(const o of B.rocks){const need=Math.max(HW[u.cls]||6,CL[u.cls].small?0:(SR[u.cls]||6)*.45)+2,g=axisGap(u,o);if(g>=need)continue;const [x,y,z]=AX,p=Math.min(need-g,(need-g)*dt*6+Math.max(0,need*.75-g));u.x+=x*p;u.y+=y*p;u.z=clamp(u.z+z*p,-240,240);
   const v=u.vx*x+u.vy*y+u.vz*z;if(v<0){const k=u.pil?1.5:1;u.vx-=x*v*k;u.vy-=y*v*k;u.vz-=z*v*k;if(u.pil&&v<-.15&&B.t-(u.bmpT||-9)>1.2){u.bmpT=B.t;say(B,u,'HIT A ROCK');hurt(B,u,Math.min(.06,-v*.06)*u.maxHp/DMG,'slug','kin',null,u.x-x*need,u.y-y*need,u.z-z*need)}}}}}
 /* The spot behind rock o as seen from the enemies, and the share of their guns it keeps out. */
 function hideAt(B,o,u,foes){let x=0,y=0,z=0,s=0;const F=foes.filter(f=>f.cls!='ftr');for(const f of F){const k=(f.dps||1)/(150+dist(f,u));x+=f.x*k;y+=f.y*k;z+=f.z*k;s+=k}if(!s)return null;x=o.x-x/s;y=o.y-y/s;z=o.z-z/s;const l=Math.hypot(x,y,z)||1,g=o.r+(SR[u.cls]||6)*.9+14,h={x:o.x+x/l*g,y:o.y+y/l*g,z:clamp(o.z+z/l*g,-200,200),s:0};for(const f of F)if(rockT(B,f.x,f.y,f.z,h.x,h.y,h.z)<=1)h.s+=(f.dps||1)/(150+dist(f,u))/s;return h}
@@ -1434,6 +1434,48 @@ function hit3(r,f,X,Y,Z,col){const K=HITS[f.k];if(!K)return emit(X,Y,Z,2,60,.25,
  if(s>3.5)puff3({x:X+d[0]*s*.65,y:Y+d[1]*s*.65,z:Z+d[2]*s*.65,s0:s*.45,s1:s,life:K[4]*R(.85,1.15),vx:v[0]+d[0]*s*1.4,vy:v[1]+d[1]*s*1.4,vz:v[2]+d[2]*s*1.4,c,L,f0:3});
  if(K[1])puff3({x:X+d[0]*s*.5,y:Y+d[1]*s*.5,z:Z+d[2]*s*.5,k:1,t:-K[4]*.3,s0:s*.5,s1:s*1.35,life:R(1,1.5),al:.42,vx:v[0]*.8+d[0]*s*.8,vy:v[1]*.8+d[1]*s*.8,vz:v[2]*.8+d[2]*s*.8,L});
  spark3(X,Y,Z,Math.round(K[2]*big),K[3],.5,c||[1,.76,.4],v[0],v[1],v[2],1.1,d)}
+/* ---------- asteroids in the battle view ----------
+   All rocks of a field are one mesh and one draw call: a fine ball per rock, pressed into shape by flat cuts, noise and craters, lit by the scene's own sun and explosions. The shader adds grain, and lets the followed ship show through a rock that stands before the camera. Pebbles and the pieces of broken rocks share one instanced mesh. */
+const RKC=[[.60,.55,.50],[.62,.49,.40],[.47,.46,.46],[.54,.58,.62]],PEB=70,CHK=42;
+function rockShape(o,V){let s=o.sd*31+7;const rn=(a,b)=>{s=(s*16807)%2147483647;return a+(b-a)*s/2147483647},dir=()=>{const a=rn(0,6.283),b=rn(-1,1),q=Math.sqrt(1-b*b);return[Math.cos(a)*q,b,Math.sin(a)*q]},G=[];for(let i=0;i<512;i++)G.push(rn(-1,1));
+ const vn=(x,y,z)=>{const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),e=t=>t*t*(3-2*t),a=e(x-X),b=e(y-Y),c=e(z-Z),g=(i,j,k)=>G[((X+i)&7)+(((Y+j)&7)<<3)+(((Z+k)&7)<<6)],m=(p,q,t)=>p+(q-p)*t;return m(m(m(g(0,0,0),g(1,0,0),a),m(g(0,1,0),g(1,1,0),a),b),m(m(g(0,0,1),g(1,0,1),a),m(g(0,1,1),g(1,1,1),a),b),c)};
+ const ax=[rn(1.02,1.16),rn(.82,.96),rn(.94,1.1)],cut=[],cr=[];for(let i=0;i<9;i++)cut.push([...dir(),rn(.8,.98)]);for(let i=0;i<(o.big?15:7);i++)cr.push([...dir(),i<3?rn(.32,.5):rn(.12,.26)]);
+ const P=[],C=[];for(const [x,y,z] of V){let d=1.05+.17*vn(x*1.5+3,y*1.5+3,z*1.5+3);d*=Math.hypot(x*ax[0],y*ax[1],z*ax[2]);
+  for(const c of cut){const k=x*c[0]+y*c[1]+z*c[2];if(k>.4){const m=c[3]/k;if(m<d+.05){const t=clamp((d+.05-m)/.1,0,1);d=d*(1-t)+m*t}}}
+  const f=vn(x*4+9,y*4+9,z*4+9),g=Math.abs(vn(x*7.3+1,y*7.3+1,z*7.3+1));d+=.045*f+.03*(.5-g);let sh=.82+.16*f+.2*(.4-g);
+  for(const c of cr){const a=Math.acos(clamp(x*c[0]+y*c[1]+z*c[2],-1,1))/c[3];if(a<1.45){const w=a<1?(a*a-1)*.4+.09*a*a*a*a:.09*Math.pow(1-(a-1)/.45,2);d+=w*c[3];sh+=a<1?-.3*(1-a*a)+.12*a*a:.12*(1-(a-1)/.45)}}
+  P.push([x*d,y*d,z*d]);C.push(clamp(sh,.35,1.25))}return{P,C}}
+/* An evenly divided unit ball with shared corners. */
+function rockBall(f){const g=new THREE.IcosahedronGeometry(1,f-1),p=g.attributes.position,M=new Map(),V=[],I=[];for(let i=0;i<p.count;i++){const v=[p.getX(i),p.getY(i),p.getZ(i)],l=Math.hypot(...v),k=v.map(q=>Math.round(q/l*4e3)).join();let j=M.get(k);if(j==null){M.set(k,j=V.length);V.push(v.map(q=>q/l))}I.push(j)}g.dispose();return{V,I}}
+function rockMat(col,k){const m=new THREE.MeshPhongMaterial({color:0xffffff,vertexColors:true,shininess:9,specular:0x1c1c20}),U=m.userData.u={uF:{value:new THREE.Vector4(0,0,-1,0)},uC:{value:new THREE.Color(...col)},uK:{value:k||1}};m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vOP;uniform float uK;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOP=position*uK;');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vOP;uniform vec4 uF;uniform vec3 uC;float hr(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}/* value noise with its gradient: x = value, yzw = slope */vec4 nd(vec3 x){vec3 i=floor(x),w=fract(x),u=w*w*(3.-2.*w),d=6.*w*(1.-w);float a=hr(i),b=hr(i+vec3(1,0,0)),c=hr(i+vec3(0,1,0)),e=hr(i+vec3(1,1,0)),f=hr(i+vec3(0,0,1)),g=hr(i+vec3(1,0,1)),h=hr(i+vec3(0,1,1)),k=hr(i+vec3(1,1,1)),k1=b-a,k2=c-a,k3=f-a,k4=a-b-c+e,k5=a-c-f+h,k6=a-b-f+g,k7=k-h-g-e+f+c+b-a;return vec4(a+k1*u.x+k2*u.y+k3*u.z+k4*u.x*u.y+k5*u.y*u.z+k6*u.z*u.x+k7*u.x*u.y*u.z,d*vec3(k1+k4*u.y+k6*u.z+k7*u.y*u.z,k2+k5*u.z+k4*u.x+k7*u.z*u.x,k3+k6*u.x+k5*u.y+k7*u.x*u.y));}')
+   .replace('#include <map_fragment>',`if(uF.w>0.){vec3 q=-vViewPosition;float k=dot(q,uF.xyz)/dot(uF.xyz,uF.xyz);if(k<.96){float e=length(q-uF.xyz*k)/mix(uF.w*.35,uF.w,max(k,0.));if(smoothstep(.55,1.,e)<fract(52.98*fract(.0671*gl_FragCoord.x+.00584*gl_FragCoord.y))+.02)discard;}}
+    float px=length(fwidth(vOP)),w2=1.-smoothstep(.5,1.7,px),w3=1.-smoothstep(.2,.75,px);vec4 a1=nd(vOP*.13+40.),a2=nd(vOP*.4+80.),a3=nd(vOP*1.3+20.);float rd=2.*a2.x-1.;
+    vec3 rg=a1.yzw*.5-sign(rd)*a2.yzw*.52*w2*smoothstep(0.,.12,abs(rd))+a3.yzw*.26*w3;
+    diffuseColor.rgb*=uC*(.5+.36*a1.x+.34*(.5-abs(rd))*w2+.24*(a3.x-.5)*w3);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.12,.97,.84),smoothstep(.45,.8,nd(vOP*.04+7.).x));`)
+   .replace('#include <normal_fragment_maps>','{vec3 g=mat3(viewMatrix)*rg;normal=normalize(normal-(g-dot(g,normal)*normal)*1.05);}')};m.customProgramCacheKey=()=>'rock';return m}
+function initRocks3(r,R0){const T=THREE,F=BT.field||{s:1},q=r.rk={it:[],peb:[],chk:[],own:[]};if(!R0.length)return;const col=RKC[Math.abs(F.s)%RKC.length],W=[rockBall(15),rockBall(24)];let nv=0,ni=0;for(const o of R0){nv+=W[o.big].V.length;ni+=W[o.big].I.length}
+ const P=new Float32Array(nv*3),C=new Float32Array(nv*3),I=new Uint32Array(ni);let v=0,i=0;
+ for(const o of R0){const S=rockShape(o,W[o.big].V),X=o.x-500,Y=o.z,Z=o.y-280;q.it.push({id:o.id,X,Y,Z,r:o.r,v,n:S.P.length});for(const j of W[o.big].I)I[i++]=j+v;S.P.forEach((p,k)=>{P.set([X+p[0]*o.r,Y+p[1]*o.r,Z+p[2]*o.r],(v+k)*3);const c=S.C[k];C.set([c,c,c],(v+k)*3)});v+=S.P.length}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('color',new T.BufferAttribute(C,3));g.setIndex(new T.BufferAttribute(I,1));g.computeVertexNormals();q.m=new T.Mesh(g,rockMat(col));r.sc.add(q.m);
+ const B1=rockBall(3),S1=rockShape({sd:F.s%9999+5,big:0},B1.V),pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(new Float32Array(S1.P.flat()),3));pg.setAttribute('color',new T.BufferAttribute(new Float32Array(S1.C.flatMap(c=>[c,c,c])),3));pg.setIndex(B1.I);pg.computeVertexNormals();q.pb=new T.InstancedMesh(pg,rockMat(col.map(c=>c*.85),13),PEB+CHK);q.pb.frustumCulled=false;r.sc.add(q.pb);
+ /* where the pebbles lie does not matter to the fight, so they may differ from the forecast's field */
+ const spin=()=>new T.Vector3(R(-1,1),R(-1,1),R(-1,1)).normalize();for(let k=0;k<PEB;k++){const o=k%3?pick(q.it):null,a=R(0,6.283),b=R(-1,1),s=Math.sqrt(1-b*b),l=o?o.r*R(1.25,2.3):0;q.peb.push({x:o?o.X+Math.cos(a)*s*l:R(-330,330),y:o?o.Y+b*l*.8:R(-190,190),z:o?o.Z+Math.sin(a)*s*l:R(-330,330),s:R(.8,1.9)*(Math.random()<.2?2:1),a:R(0,6.283),w:R(-.35,.35),ax:spin()})}
+ for(let k=0;k<CHK;k++)q.chk.push({t:1,life:0,ax:spin()});q.M=new T.Matrix4();q.Q=new T.Quaternion();q.S=new T.Vector3();q.V=new T.Vector3();
+ const dn=320,dp=new Float32Array(dn*3);for(let k=0;k<dn;k++)dp.set([R(-420,420),R(-1,1)*R(20,230),R(-420,420)],k*3);const dg=new T.BufferGeometry();dg.setAttribute('position',new T.BufferAttribute(dp,3));const sun=r.bd.sun.color,dc=new T.Color(...col).multiply(sun);r.sc.add(new T.Points(dg,new T.PointsMaterial({color:dc,size:3.4,map:r.tex,transparent:true,opacity:.5,depthWrite:false})));
+ q.hz=[];q.it.slice(0,4).forEach((o,k)=>{const z=r.spr(dc,.05);z.position.set(o.X+R(-40,40),o.Y,o.Z+R(-40,40));z.scale.set(o.r*R(8,11),o.r*R(4,6),1);z.renderOrder=-2;r.sc.add(z);q.hz.push(z)})}
+/* Per frame: drop broken rocks from the mesh, turn the pebbles, fly the pieces. */
+function drawRocks3(r,dt){const q=r.rk;if(!q||!q.m)return;const B=BT.B;for(const o of q.it)if(!o.gone&&!B.rocks.some(k=>k.id==o.id)){o.gone=1;const P=q.m.geometry.attributes.position;for(let i=o.v;i<o.v+o.n;i++)P.setXYZ(i,o.X,o.Y,o.Z);P.needsUpdate=true}
+ for(const h of q.hz)h.visible=GQ>0;const put=(i,x,y,z,s,ax,a)=>q.pb.setMatrixAt(i,q.M.compose(q.V.set(x,y,z),q.Q.setFromAxisAngle(ax,a),q.S.set(s*(1.05+.4*ax.x),s*(.9+.25*ax.y),s*(.95-.3*ax.x)))),live=q.chk.some(c=>c.t<c.life);if(!q.set||live||dt>0&&!CALM){q.set=1;
+  q.peb.forEach((p,i)=>put(i,p.x,p.y,p.z,p.s,p.ax,p.a+=p.w*dt));q.chk.forEach((c,i)=>{c.t+=dt;if(c.t>=c.life){put(PEB+i,0,-9e3,0,.001,c.ax,0);return}const k=Math.exp(-dt*.35);c.x+=c.vx*dt;c.y+=c.vy*dt;c.z+=c.vz*dt;c.vx*=k;c.vy*=k;c.vz*=k;put(PEB+i,c.x,c.y,c.z,c.s*Math.min(1,(c.life-c.t)/1.6),c.ax,c.a+=c.w*dt)});q.pb.instanceMatrix.needsUpdate=true}
+ const u=q.m.material.userData.u.uF.value,c=r.cc&&following()?r.cc.a:null;if(c){q.V.set(c.x,c.y,c.z).applyMatrix4(r.cam.matrixWorldInverse);u.set(q.V.x,q.V.y,q.V.z,q.V.z<-1?62:0)}else u.w=0}
+/* A medium rock gives way: dust, grit and pieces, no fire. */
+function rockBreak3(r,f,X,Y,Z){const q=r.rk,s=f.r,L={x:X,y:Y,z:Z,i:.25};for(let i=0;i<11;i++){const a=R(0,6.283),b=R(-1,1),w=Math.sqrt(1-b*b),x=Math.cos(a)*w,z=Math.sin(a)*w;puff3({x:X+x*s*.45,y:Y+b*s*.45,z:Z+z*s*.45,k:1,t:-R(0,.12),s0:s*.45,s1:s*R(.95,1.5),life:R(2,3.8),al:R(.6,.85),vx:x*s*.5,vy:b*s*.4,vz:z*s*.5,L})}
+ puff3({x:X,y:Y,z:Z,s0:s*.25,s1:s*.75,life:.5,al:.8,ht:.8,L});spark3(X,Y,Z,34,s*4.5,1.1,[.85,.7,.52],0,0,0,1.5);ring3(X,Y,Z,s*.4,s*1.9,.6,.22,[.9,.8,.65],1);quake(r,2);snd3('boom',X,Y,Z,1.2);
+ if(q&&q.chk){let n=0;for(const c of q.chk){if(c.t<c.life||n>=15)continue;n++;const a=R(0,6.283),b=R(-1,1),w=Math.sqrt(1-b*b),k=R(.15,.6)*s,v=s*R(.35,1.2);Object.assign(c,{x:X+Math.cos(a)*w*k,y:Y+b*k,z:Z+Math.sin(a)*w*k,vx:Math.cos(a)*w*v,vy:b*v,vz:Math.sin(a)*w*v,s:s*(n<5?R(.24,.38):R(.08,.2)),a:R(0,6.283),w:R(-2.4,2.4),t:0,life:R(3.5,6)})}}}
+/* The camera slides over a rock instead of going into it. */
+function rockCam(r){if(!BT.B.rocks.length)return;const p=r.cam.position;for(const o of BT.B.rocks){const X=o.x-500,Y=o.z,Z=o.y-280,g=o.r*1.22+12,q=Math.hypot(p.x-X,p.y-Y,p.z-Z);if(q<g){const k=g/(q||1);p.set(X+(p.x-X)*k,Y+(p.y-Y)*k+(q?0:g),Z+(p.z-Z)*k)}}}
 /* ---------- glow pass ----------
    The finished picture is copied from the canvas, its bright parts are shrunk and blurred at two sizes and added on top. No extra scene render, and the canvas keeps its antialiasing. Any error turns it off for good. */
 function glow3(r,W,H){const T=THREE,b=r.bo,rn=r.rn;if(GQ<2||b.noGlow)return;try{
@@ -1656,7 +1698,7 @@ function draw3(){const B=BT.B,r=R3,T=THREE,cv=$('#bc3'),ov=$('#bc');if(!cv||!ov)
  if(r.w!=w||r.h!=h){r.w=w;r.h=h;r.rn.setPixelRatio(dpr);r.rn.setSize(w,h,false);r.cam.aspect=w/h;r.cam.fov=w/h<1?58:40;r.cam.updateProjectionMatrix();ov.width=w*dpr;ov.height=h*dpr}
  camStep(r);
  if(!r.sky){r.sky=1;if(r.bd.own)r.bd.own.traverse(o=>{o.renderOrder=-5})}bakeFx(r,BT.phase=='deploy'?2:8);if(BT.phase=='deploy'&&r.bo.tile>=64)for(const u of B.u){const m=r.meshes.get(u.id);if(m&&u.cls!='ftr'&&!r.bo.geo.has(u.cls+u.fa)){try{shatter(m,u.cls,u.fa)}catch(e){r.bo.geo.set(u.cls+u.fa,null)}break}}pace3(r);
- r.shake*=.9;r.cam.position.set(r.tg.x+r.dist*Math.cos(r.el)*Math.sin(r.az)+R(-1,1)*r.shake,r.tg.y+r.dist*Math.sin(r.el)+R(-1,1)*r.shake,r.tg.z+r.dist*Math.cos(r.el)*Math.cos(r.az));r.cam.lookAt(r.tg);r.cam.updateMatrixWorld();
+ r.shake*=.9;r.cam.position.set(r.tg.x+r.dist*Math.cos(r.el)*Math.sin(r.az)+R(-1,1)*r.shake,r.tg.y+r.dist*Math.sin(r.el)+R(-1,1)*r.shake,r.tg.z+r.dist*Math.cos(r.el)*Math.cos(r.az));rockCam(r);r.cam.lookAt(r.tg);r.cam.updateMatrixWorld();if(!r.rk)initRocks3(r,mkRocks(BT.field));drawRocks3(r,dt);
  if(r.B!==B){for(const m of r.meshes.values())r.sc.remove(m);r.meshes.clear();r.B=B}
  const gy=BT.alt;r.grid.position.y=gy;r.grid.visible=r.drop.visible=BT.free&&!BT.done;
  let ns=0,nb=0,nh=0;const p=r.shot.geometry.attributes.position.array,c=r.shot.geometry.attributes.color.array;
@@ -1750,9 +1792,10 @@ function draw3(){const B=BT.B,r=R3,T=THREE,cv=$('#bc3'),ov=$('#bc');if(!cv||!ov)
    else if(f.type=='shield')snd3('shield',X,Y,Z,K0=='gat'||K0=='laser'?.2:.5);
    else if(f.type=='hit')snd3(f.r>9.5?'bighit':'hit',X,Y,Z,K0=='gat'||K0=='laser'?.2:f.r>9.5?.8:.5);
    if(f.type=='boom'){f.own=B.u.some(u=>!u.alive&&u.x==f.x&&u.y==f.y);if(!f.own){const q={cls:f.r>14?'':'ftr',R:f.r,K:{pre:0,life:4},v:[0,0,0],x:X,y:Y,z:Z,L:{x:X,y:Y,z:Z,i:0},pc:[],t:0,c:BTINT[1]};r.bo.wr.push(q)}}
+   else if(f.type=='rock')rockBreak3(r,f,X,Y,Z);
    else if(f.type=='hit'){const K=f.k;hit3(r,f,X,Y,Z,KC[K]||[1,.75,.4]);if(K=='plasma'||K=='trp')quake(r,K=='trp'?3:2)}
    else if(f.type=='shield')emit(X,Y,Z,3,50,.35,[.5,.95,.85])}
-  if(f.type=='boom')continue;if((f.type=='hit'||f.type=='muz')&&f.r>5)lampQ.push([(1-t)*Math.min(1.3,f.r*.09),X,Y,Z,KC[f.k]||[1,.8,.5]]);
+  if(f.type=='boom'||f.type=='rock')continue;if((f.type=='hit'||f.type=='muz')&&f.r>5)lampQ.push([(1-t)*Math.min(1.3,f.r*.09),X,Y,Z,KC[f.k]||[1,.8,.5]]);
   if(nf>=r.fxs.length)continue;const m=r.fxs[nf++];m.visible=true;m.position.set(X,Y,Z);
   if(f.type=='muz'){const s=f.r*(3.6-2*t);m.scale.set(s,s,1);const k=KC[f.k]||C3[f.side];m.material.color.setRGB(k[0],k[1],k[2]);m.material.opacity=1-t}
   else{const s=f.type=='hit'?Math.min(f.r,12)*(2.6-1.2*t):f.r*(2.6+3*t);m.scale.set(s,s,1);if(f.type=='shield')m.material.color.setRGB(.5,.95,.85);else{const k=KC[f.k]||[1,.8,.5];m.material.color.setRGB(k[0],k[1],k[2])}m.material.opacity=f.type=='hit'?(1-t)*(1-t)*.8:(1-t)*.95}}
