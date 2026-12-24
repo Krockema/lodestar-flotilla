@@ -236,22 +236,23 @@ const BAL={
  hard:1,                  /* one dial for everything: 1.1 = every enemy 10% stronger */
  place:[4.5,5.5,10,14,20,25,29,33,36], /* strength of a system by jumps from home (0,1,2...) */
  day:.0015,dayMax:150,    /* places grow this much per campaign day, up to dayMax days. Days lost to a rescue do not count (G.lag) */
- own:.85,                 /* how much enemies follow your fleet instead of the place: 0 = not at all, 1 = only */
+ own:.9,                  /* how much enemies follow your fleet instead of the place: 0 = not at all, 1 = only */
  jit:.1,                  /* random spread of the strength, +-10% */
  /* k: enemy strength against yours. lo, hi: never outside these shares of what your fleet can field. min: never weaker than this. */
- kind:{start:{k:.83,lo:.6,hi:.88},ambush:{k:.97,lo:.75,hi:1.05},hidden:{k:.92,lo:.75,hi:1.03},trap:{k:.92,lo:.75,hi:1.03},wait:{k:.92,lo:.75,hi:1.03},bounty:{k:.99,lo:.78,hi:1.12},
-  outpost:{k:1.02,lo:.8,hi:1.12},den:{k:1.03,lo:.85,hi:1.2},union:{k:1,lo:.85,hi:1.08},lair:{k:1.05,lo:.9,hi:1.2,min:28},cradle:{k:1.03,lo:.9,hi:1.2,min:28},converge:{k:1.12,lo:.9,hi:1.2,min:28}},
+ kind:{start:{k:.83,lo:.6,hi:.88},ambush:{k:.99,lo:.75,hi:1.05},hidden:{k:.92,lo:.75,hi:1.03},trap:{k:.92,lo:.75,hi:1.03},wait:{k:.92,lo:.75,hi:1.03},bounty:{k:.99,lo:.78,hi:1.12},
+  outpost:{k:1.02,lo:.8,hi:1.12},den:{k:1.03,lo:.85,hi:1.2},union:{k:.92,lo:.8,hi:1},lair:{k:1.08,lo:.9,hi:1.2,min:28},cradle:{k:1.08,lo:.9,hi:1.2,min:28},converge:{k:1.12,lo:.9,hi:1.2,min:28}},
  startDays:20,            /* until this day, and at most one jump out, fights use the 'start' row */
  ease:.7,easeDays:40,     /* after losing the fleet: enemies start at 70% and climb back over 40 days; ambushes are half as likely */
  rescueDays:10,rescueCr:.35,rescueMin:350, /* price of a lost fleet: days, share of credits, but you never restart with less than rescueMin */
  regrow:3,regrowTo:.6,    /* Iskari and Foundry below 60% of their quarters gain one crew every 3 days */
- tow:.65,towHull:.12,     /* after a victory each lost ship has this chance to be towed home, with this much hull left (its crew survives) */
+ tow:.7,towRun:.3,towHull:.12, /* each lost ship's chance to be towed home after a victory, after a retreat, and the hull it has left (its crew survives) */
  reliefDays:30,           /* down to one ship and too poor to buy another: at most this often a starbase signs one over */
  pods:.5,podsLost:.34,    /* crew saved from lost ships: after a victory, after a defeat or retreat */
  hire:30,                 /* credits per new crew member (Concord) */
  repair:4,                /* hull points mended per credit */
+ alarm:3.2,               /* Foundry: days per point of coalition alarm */
  salvage:[17,25],         /* credits per point of enemy mass after a victory */
- pay:1.25,                /* contract pay */
+ pay:1.35,                /* contract pay */
  /* what each hull is worth beyond its guns and hull, by side (0 Concord, 1 raiders, 2 Iskari, 3 Foundry). Fitted to 1500 fights; power() uses it */
  hull:[{int:.87,lmp:.9,drv:1.06,brk:1.25,lng:1.5,lod:1.42,drd:1},{int:.78,frg:.95,sci:1.3,dst:.87,art:.84,car:.85,cmd:1.3},{int:1.03,frg:.85,sci:1.41,dst:1.08,art:.95,car:.93,cmd:1.08},{int:.92,frg:1.03,sci:1.38,dst:1.05,art:.95,car:.93,cmd:1.38}],
  odds:12,                 /* how fast the win chance turns with the strength ratio (risk labels) */
@@ -660,7 +661,7 @@ const cradle=()=>G.sys.find(s=>s.cradle),goalAt=s=>!G.end&&(G.fa==2?s.cradle||(!
 function setCradle(){const d={0:0},q=[0];while(q.length){const n=q.shift();for(const l of G.sys[n].links)if(d[l]==null&&G.sys[l].type!='lair'){d[l]=d[n]+1;q.push(l)}}
  const c=G.sys.filter(s=>s.id&&d[s.id]!=null&&!['base','lair','den'].includes(s.type)).sort((a,b)=>d[b.id]-d[a.id])[0];if(c){c.cradle=1;c.name='The Cradle';c.known=true}}
 /* How close the Concord and the Iskari are to joining forces against the Foundry. Raiders are nobody's friends: assimilating them alarms no one. */
-const alarm=()=>clamp(Math.round(cday()/2.5+(G.asmN||0)*.8-(G.calm||0)),0,100);
+const alarm=()=>clamp(Math.round(cday()/BAL.alarm+(G.asmN||0)*.8-(G.calm||0)),0,100);
 function coalition(b){const a=genEnemy(b*.5,8,false,0,4);let c;for(let i=0;i<9;i++){c=genEnemy(b*.5,8,false,2,4);if(!c.some(e=>e.cls=='cmd')||!a.some(e=>e.cls=='lod'))break}return a.concat(c).map((e,i)=>({...e,id:'e'+i,doc:'union'}))}
 function tickSeed(){if(!G.seed)return;const m=stats(seedShip()).maxHp;if(G.seed.hp==null)G.seed.hp=m;const n=G.day-(G.seed.d==null?G.day:G.seed.d);if(n>0)G.seed.hp=Math.min(m,Math.round(G.seed.hp+m*.05*n));G.seed.d=G.day}
 function seedLost(){G.seed=null;G.seedDay=G.day+20}
@@ -1489,7 +1490,7 @@ function drawBattle(){if(!BT)return;if(R3)return draw3();const c=$('#bc');if(!c)
  for(const f of B.fx){if(f.type!='boom')continue;const p=1-f.life/f.max;x.globalAlpha=1-p;x.strokeStyle=COL[f.side];x.lineWidth=2;x.beginPath();x.arc(f.x,f.y,f.r*(.3+p),0,7);x.stroke()}
  x.globalAlpha=1}
 function finishBattle(){SND.hush();SND.play(BT.B.over=='win'?'win':BT.B.over=='retreat'?'warp':'lose',{ui:1});const B=BT.B,ctx=BT.ctx;let res=B.over,dead=0;const tow=[],lost=[],L=[],LOD=B.u.find(u=>u.cls=='lod'&&u.side===0&&u.alive),vet=[];
- G.fleet=G.fleet.filter(s=>{const u=B.u.find(u=>u.sid===s.id&&u.side===0);if(u&&u.alive){s.hp=Math.max(1,Math.round(u.hp));if(res=='win')s.xp=(s.xp||0)+1;return true}if(res=='win'&&Math.random()<BAL.tow){s.hp=Math.max(1,Math.round(stats(s).maxHp*BAL.towHull));s.xp=(s.xp||0)+1;tow.push(s.name);return true}lost.push(s.name+' ('+CL[s.cls].n+')');(BT.gone=BT.gone||[]).push(s);if(LOD&&s.xp)vet.push(s.xp);dead+=needOf(s);return false});
+ G.fleet=G.fleet.filter(s=>{const u=B.u.find(u=>u.sid===s.id&&u.side===0);if(u&&u.alive){s.hp=Math.max(1,Math.round(u.hp));if(res=='win')s.xp=(s.xp||0)+1;return true}if(res!='lose'&&Math.random()<(res=='win'?BAL.tow:u&&B.u.some(x=>x.alive&&!x.side&&x.sid&&!ESC(x.cls))?BAL.towRun:0)){s.hp=Math.max(1,Math.round(stats(s).maxHp*BAL.towHull));if(res=='win')s.xp=(s.xp||0)+1;tow.push(s.name);return true}lost.push(s.name+' ('+CL[s.cls].n+')');(BT.gone=BT.gone||[]).push(s);if(LOD&&s.xp)vet.push(s.xp);dead+=needOf(s);return false});
  if(!G.fleet.length)res='lose';
  if(B.freightLost&&G.missions.some(m=>m.type=='escort')){G.missions=G.missions.filter(m=>m.type!='escort');L.push('<span class="red">The freighter was lost. Escort contract void.</span>')}
  let head='',next;{const sv=LOD&&res!='lose'?dead:G.fa!=3?Math.floor(dead*(res=='win'?BAL.pods:BAL.podsLost)):0;if(sv&&LOD)G.vets=(G.vets||[]).concat(vet).slice(-6);G.ppl=Math.max(crewOf(G.fleet),G.ppl-dead+sv);if(dead&&LOD&&sv)L.push(`<span class="mint">The Lodestar's lifeboats brought all ${dead} crew home.</span>${vet.length?' The veterans will take over your next ships.':''}`);else if(dead)L.push(`<span class="red">${dead} crew lost with their ships</span>${sv?`, ${sv} picked up from lifepods`:res=='retreat'?'. Nobody could go back for the rest':''}.`);
