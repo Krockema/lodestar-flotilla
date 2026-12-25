@@ -27,6 +27,7 @@ connection. Progress is saved in the browser.
 - `sounds/`: the effects pack, how it is mixed, and where every recording comes from
 - `ships/foundry/`: the Foundry fleet (prefix `f_`), generated with Python and numpy:
   `python3 ships/foundry/fleet.py models`
+- `ships/stations.py`: the stations in the Crown style (prefix `s_`), one file per part: `python3 ships/stations.py models`
 - `ships/raiders.py`: the Raider fleet, night hunters (prefix `r_`): `python3 ships/raiders.py models`
 - `ships/`: Sculta sources for those models. Prefix `p_` Concord, `r_` Raiders,
   `i_` Iskari, `f_` Foundry
