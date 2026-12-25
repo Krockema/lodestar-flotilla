@@ -1,0 +1,16 @@
+/* Do range and reactor settings stay with their ship? Sets them before and during a fight, then checks a formation change, the next fight, and a reload. Needs npm start. */
+const {chromium}=require('playwright');const fs=require('fs');(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:1360,height:860}});const errs=[];let bad=0;p.on('pageerror',e=>errs.push(e.message));
+const js=f=>r=>r.fulfill({body:fs.readFileSync('node_modules/three/'+f),contentType:'application/javascript'});await p.route('**/three.min.js',js('build/three.min.js'));await p.route('**/GLTFLoader.js',js('examples/js/loaders/GLTFLoader.js'));
+const start=()=>p.goto('http://localhost:8765/index.html').then(()=>p.waitForTimeout(3000)),is=(t,got,want)=>{const ok=JSON.stringify(got)==JSON.stringify(want);if(!ok)bad++;console.log(ok?'ok  ':'BAD ',t,ok?'':JSON.stringify(got)+' wanted '+JSON.stringify(want))};
+const fight=()=>p.evaluate(()=>{startBattle([newShip('frg',1)],{title:'Test',onWin(){}});BT.more=true;renderBtCtl()}),own=()=>p.evaluate(()=>G.fleet.map(s=>mineAll().find(u=>u.sid==s.id)).map(u=>[u.rngO,u.pwr])),pick=i=>p.evaluate(i=>ACT.sel([mineAll().find(u=>u.sid==G.fleet[i].id).id]),i),press=(a,v)=>p.click(`.orders [data-a=${a}][data-v=${v}]`);
+const win=async()=>{await p.evaluate(()=>{for(const u of BT.B.u)if(u.side)u.alive=false;BT.B.over='win';BT.done=true;finishBattle()});await p.click('[data-a=endbattle]');await p.waitForTimeout(200)};
+await start();await p.click('[data-a=side][data-v="0"]');await p.evaluate(()=>{G.res.cmd=4;G.ppl=30;while(G.fleet.length<2)G.fleet.push(newShip('frg',0));G.fleet.length=2;renderAll()});
+await fight();is('new ships start on mid and even',await own(),[['std','bal'],['std','bal']]);
+await p.waitForFunction(()=>(BT.fc[G.form]||{n:0}).n>5,null,{timeout:60000});await pick(0);const n=await p.evaluate(()=>{const g=BT.gen;document.querySelector('.orders [data-a=rng][data-v=far]').click();return[BT.gen-g,(BT.fc[G.form]||{n:0}).n]});is('a change before the fight restarts the forecast',n,[1,0]);
+await p.waitForFunction(()=>(BT.fc[G.form]||{n:0}).n>=FCN&&(BT.fs[G.form]||{n:0}).n>=FCN,null,{timeout:120000});await p.waitForTimeout(500);is('and it finishes with the right number of fights',await p.evaluate(()=>[BT.fc[G.form].n,BT.fs[G.form].n]),[40,40]);
+await p.evaluate(()=>ACT.form(Object.keys(FORM).find(f=>f!=G.form&&!formOK(f,BT.mine))));is('kept after a formation change',await own(),[['far','bal'],['std','bal']]);
+await p.click('[data-a=fight]');await pick(1);await press('pwr','shd');await press('rng','close');const W=[['far','bal'],['close','shd']];is('set during the fight, one ship only',await own(),W);await win();
+await fight();is('next fight',await own(),W);await pick(0);await p.screenshot({path:'tests/shots/settings.png'});await win();
+await start();const ld=await p.evaluate(()=>G&&G.fleet.map(s=>[s.rngO||'std',s.pwr||'bal']));is('after a reload',ld,W);await fight();is('fight after a reload',await own(),W);
+await pick(1);await press('pwr','bal');await press('rng','std');await win();await fight();is('back to mid and even also stays',await own(),[['far','bal'],['std','bal']]);
+is('page errors',errs,[]);await b.close();process.exit(bad?1:0)})();

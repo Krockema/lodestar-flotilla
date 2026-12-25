@@ -436,7 +436,7 @@ function formOK(f,ships){const hv=ships.filter(s=>!CL[s.cls].back),k=ships.filte
  if(f=='sphere'&&(!k.length||!hv.length))return'needs a support ship and an escort';
  if((f=='wedge'||f=='pincer')&&hv.length<2)return'needs two escorts';return''}
 function addUnit(B,s,side,x,y,z,par){const c=CL[s.cls],fa=s.fa!=null?s.fa:side,st=stats(s),F=fitOf(s),hp=hpOf(s.cls,fa),fd=side?-1:1;
- const u={id:B.nid++,side,fa,imp:[],shb:-9,cls:s.cls,name:s.name,sid:s.id,x,y,z:z||0,hy:y,hz:z||0,fx:fd,fy:0,fz:0,hp:s.hp==null?st.maxHp:Math.min(s.hp,st.maxHp),maxHp:st.maxHp,sh:st.maxSh,maxSh:st.maxSh,reg:st.reg,spd:st.spd,dodge:st.dodge,rng:st.rmin,rmax:st.rmax,wm:st.wm,rk:rank(s),fit:F,t:R(.5,3),auxT:R(1,3),alive:true,life:26,par:par||0,ang:side?Math.PI:0,tgt:0,foc:0,mv:null,hold:0,hoa:0,rel:0,wing:0,role:s.role||'std',ward:s.ward==null?null:s.ward,hx:x,vx:0,vy:0,vz:0,ph:'in',pt:0,bx:0,by:0,bz:0,rngO:'std',man:null,manCd:0,tr:0,rcg:0,dps:st.dps,pwr:'bal',mhold:0,burn:0,burnCd:0,spR:SP[s.cls]&&s.sp!==0?1:0,cast:0,emp:0,od:0,bul:0,flrCd:0,hitT:-9,hullT:-9,ecm:F.includes('ecm')?1:0,rep:F.includes('rep')?1:0,flk:F.includes('flk')?1:0,sub:{eng:{h:1,o:0},shd:{h:1,o:0}},oa:(()=>{const q=Math.random()<.5?1:-1,a=R(-.5,.5),b=R(-.5,.5),l=Math.hypot(a,b,1);return[a/l*q,b/l*q,q/l]})()};
+ const u={id:B.nid++,side,fa,imp:[],shb:-9,cls:s.cls,name:s.name,sid:s.id,x,y,z:z||0,hy:y,hz:z||0,fx:fd,fy:0,fz:0,hp:s.hp==null?st.maxHp:Math.min(s.hp,st.maxHp),maxHp:st.maxHp,sh:st.maxSh,maxSh:st.maxSh,reg:st.reg,spd:st.spd,dodge:st.dodge,rng:st.rmin,rmax:st.rmax,wm:st.wm,rk:rank(s),fit:F,t:R(.5,3),auxT:R(1,3),alive:true,life:26,par:par||0,ang:side?Math.PI:0,tgt:0,foc:0,mv:null,hold:0,hoa:0,rel:0,wing:0,role:s.role||'std',ward:s.ward==null?null:s.ward,hx:x,vx:0,vy:0,vz:0,ph:'in',pt:0,bx:0,by:0,bz:0,rngO:s.rngO||'std',man:null,manCd:0,tr:0,rcg:0,dps:st.dps,pwr:s.pwr||'bal',mhold:0,burn:0,burnCd:0,spR:SP[s.cls]&&s.sp!==0?1:0,cast:0,emp:0,od:0,bul:0,flrCd:0,hitT:-9,hullT:-9,ecm:F.includes('ecm')?1:0,rep:F.includes('rep')?1:0,flk:F.includes('flk')?1:0,sub:{eng:{h:1,o:0},shd:{h:1,o:0}},oa:(()=>{const q=Math.random()<.5?1:-1,a=R(-.5,.5),b=R(-.5,.5),l=Math.hypot(a,b,1);return[a/l*q,b/l*q,q/l]})()};
  u.tur=F.map((m,i)=>m&&hp[i]?{m,mt:hp[i].m,p:hp[i].p,i,t:MD[m].cd?R(.2,Math.min(4,MD[m].cd)):0,ax:fd,ay:0,az:0,tg:0,chk:R(0,.4),am:MD[m].ammo||0,q:[],k:0,beam:0,rec:-9,h:1,o:0}:null).filter(Boolean);
  B.u.push(u);return u}
 function slots(ships,form,H){if(form=='custom')return slots(ships,'line',H).map(o=>o.s.fp?{s:o.s,x:o.s.fp.x,y:o.s.fp.y,z:o.s.fp.z||0}:o);
@@ -1077,11 +1077,13 @@ function startBattle(enemy,ctx){stopRoute();const mine=G.fleet.slice();
 const FCN=40;
 function fcNext(bt){let b=null,bs=1e9;for(const f in FORM){if(formOK(f,bt.mine))continue;const me=f==G.form;for(const a of me?[0,1]:[0]){const n=((a?bt.fs:bt.fc)[f]||{n:0}).n+((bt.due||{})[f+a]||0),q=me?n+a*.5:2.5;if(n<(me?FCN:1)&&q<bs){bs=q;b=[f,a]}}}return b}
 function fcPut(bt,f,a,r){const S=a?bt.fs:bt.fc,c=S[f]=S[f]||{w:0,l:0,t:0,n:0};c.w+=r.w;c.l+=r.l;c.t+=r.t;c.n++;if(BT===bt&&bt.phase=='deploy')fcShow()}
-function runForecast(bt){const live=()=>BT===bt&&bt.phase=='deploy';bt.fs={};bt.due={};let ok=false;
- const slices=()=>{if(!live())return;let J=null,B=null,on=true;const go=()=>{if(!live())return;const t0=performance.now();if(!B){J=fcNext(bt);if(!J){on=false;return}B=mkBattle(bt.mine,bt.enemy,J[0],bt.eform,bt.field);B.auto=J[1]}let g=0;while(!B.over&&B.t<360&&g++<400&&performance.now()-t0<5)step(B,.1);if(B.over||B.t>=360){fcPut(bt,...J,simRes(B));B=null}setTimeout(go,10)};bt.fcGo=()=>{if(!on){on=true;go()}};go()};
- try{const src=[...document.scripts].map(s=>s.textContent).find(t=>t.includes('//#'+'SIM'));const url=URL.createObjectURL(new Blob([src.split('//#'+'SIM')[1].split('//#'+'ENDSIM')[0]+';onmessage=e=>{const [m,n,f,ef,a,r]=e.data;postMessage([f,a,simOne(m,n,f,ef,a,.05,r)])}'],{type:'text/javascript'}));
-  const W=[];const stop=()=>{for(const w of W)w.terminate();W.length=0;URL.revokeObjectURL(url)},ask=w=>{if(!live())return stop();const J=fcNext(bt);w.idle=!J;if(!J)return;bt.due[J[0]+J[1]]=(bt.due[J[0]+J[1]]||0)+1;w.postMessage([bt.mine,bt.enemy,J[0],bt.eform,J[1],bt.field])};
-  bt.fcStop=stop;bt.fcGo=()=>{for(const w of W.slice())if(w.idle)ask(w)};for(let i=0;i<((navigator.hardwareConcurrency||2)>3?2:1);i++){const w=new Worker(url);W.push(w);w.onmessage=e=>{ok=true;const [f,a,r]=e.data;bt.due[f+a]--;if(live())fcPut(bt,f,a,r);ask(w)};w.onerror=()=>{if(!ok&&W.length){stop();bt.due={};slices()}};ask(w)}
+/* Throw the trial fights away and start over. gen marks which fights still count. */
+function fcReset(bt){bt.gen++;bt.fc={};bt.fs={};bt.due={};if(bt.fcGo)bt.fcGo()}
+function runForecast(bt){const live=()=>BT===bt&&bt.phase=='deploy';bt.fs={};bt.due={};bt.gen=0;let ok=false;
+ const slices=()=>{if(!live())return;let J=null,B=null,on=true,gen=bt.gen;const go=()=>{if(!live())return;const t0=performance.now();if(gen!=bt.gen){gen=bt.gen;B=null}if(!B){J=fcNext(bt);if(!J){on=false;return}B=mkBattle(bt.mine,bt.enemy,J[0],bt.eform,bt.field);B.auto=J[1]}let g=0;while(!B.over&&B.t<360&&g++<400&&performance.now()-t0<5)step(B,.1);if(B.over||B.t>=360){fcPut(bt,...J,simRes(B));B=null}setTimeout(go,10)};bt.fcGo=()=>{if(!on){on=true;go()}};go()};
+ try{const src=[...document.scripts].map(s=>s.textContent).find(t=>t.includes('//#'+'SIM'));const url=URL.createObjectURL(new Blob([src.split('//#'+'SIM')[1].split('//#'+'ENDSIM')[0]+';onmessage=e=>{const [m,n,f,ef,a,r,g]=e.data;postMessage([f,a,simOne(m,n,f,ef,a,.05,r),g])}'],{type:'text/javascript'}));
+  const W=[];const stop=()=>{for(const w of W)w.terminate();W.length=0;URL.revokeObjectURL(url)},ask=w=>{if(!live())return stop();const J=fcNext(bt);w.idle=!J;if(!J)return;bt.due[J[0]+J[1]]=(bt.due[J[0]+J[1]]||0)+1;w.postMessage([bt.mine,bt.enemy,J[0],bt.eform,J[1],bt.field,bt.gen])};
+  bt.fcStop=stop;bt.fcGo=()=>{for(const w of W.slice())if(w.idle)ask(w)};for(let i=0;i<((navigator.hardwareConcurrency||2)>3?2:1);i++){const w=new Worker(url);W.push(w);w.onmessage=e=>{ok=true;const [f,a,r,g]=e.data;if(g==bt.gen){bt.due[f+a]--;if(live())fcPut(bt,f,a,r)}ask(w)};w.onerror=()=>{if(!ok&&W.length){stop();bt.due={};slices()}};ask(w)}
   setTimeout(()=>{if(!ok&&W.length&&live()){stop();bt.due={};slices()}},6000)
  }catch(e){slices()}}
 /* What we may honestly say about a chance after n trial fights: a word at first, a rounded figure later, never 0% or 100%. */
@@ -1126,6 +1128,8 @@ const MANU={behind:{n:'Get behind',i:'behind',k:'Q',d:'Swing round the target to
  cover:{n:'Take cover',i:'cover',k:'E',d:'Fall in behind a bigger friend, who catches more than half of every hit meant for you. Shields and hull recover a little there, so a damaged ship stays in the fight. A rock works too: it stops everything, and the ship comes back once its shields are up.'},
  off:{n:'Break off',i:'brkoff',k:'T',d:'Turn and run, refill the shields and patch the hull out of reach, then come back without being told. Shows your stern on the way out, and your friends are one ship short.'}};
 const manBtns=()=>Object.keys(MANU).map(k=>ib('man',k,MANU[k].i,MANU[k].n,MANU[k].d+' Press again to call it off. ('+MANU[k].k+')',{id:'mn'+k})).join('');
+/* Range and reactor belong to the ship: they go into the fleet entry too, so the next fight and the save start with them. BT.mine holds the fleet's own ships, or copies in a practice fight, which then leaves the fleet alone. The fight's end saves them. A change before the fight restarts the forecast, which plays with these settings. */
+function keepSet(k,v){let ch=false;for(const u of members()){if(u[k]!=v)ch=true;u[k]=v;const s=BT.mine.find(s=>s.id==u.sid);if(s)s[k]=v}if(ch&&BT.phase=='deploy')fcReset(BT);renderBtCtl()}
 /* Range, reactor and movement; on a phone also the camera, speed and sound, which have no room at the top. */
 function ordersHtml(){const m=members(),n=m.length,same=(f,v)=>n&&m.every(u=>f(u)==v),grp=(t,a,f,o)=>`<div class="og"><i>${t}</i><div class="seg">${o.map(([k,i,l,h])=>ib(a,k,i,l,h,{c:'sm '+(same(f,k)?'on':''),off:!n})).join('')}</div></div>`,fight=BT.phase=='fight';
  return `<div class="orders glass">${grp('Range','rng',u=>u.rngO,[['close','close','Close','Fight at half range'],['std','std','Mid','Fight inside main gun range'],['far','far','Far','Stay at maximum range']])}${grp('Reactor','pwr',u=>u.pwr,[['bal','bal','Even','Balanced'],['wpn','acn','Guns','Reload +15%, weaker shields and engines'],['shd','sh','Shield','Recharge doubled, slower guns'],['eng','spd','Speed','Speed +35%, slower guns, weaker shields']])}
@@ -2290,8 +2294,8 @@ const ACT={
  man(k){const m=members();if(!m.length||BT.phase!='fight')return;const on=m.every(u=>u.man&&u.man.k==k);for(const u of m)setMan(BT.B,u,on?null:k,(k=='behind'||k=='flyby')&&!on?u.foc:0);renderBtCtl()},
  more(){BT.more=!BT.more;renderBtCtl()},
  helm(v){v=='off'||BT.fly?helmOff():helmOn()},
- rng(v){members().forEach(u=>u.rngO=v);renderBtCtl()},
- pwr(v){members().forEach(u=>u.pwr=v);renderBtCtl()},
+ rng(v){keepSet('rngO',v)},
+ pwr(v){keepSet('pwr',v)},
  special(v){const u=BT.B.u[+v-1];if(u&&BT.phase=='fight'&&!BT.B.over){for(const id of squad(u.id))useSpecial(BT.B,BT.B.u[id-1]);liveCards()}},
  burn(){members().forEach(u=>{if(u.burnCd<=0){u.burn=4;u.burnCd=26}});liveCards()},
  flares(){members().forEach(u=>dropFlares(BT.B,u));liveCards()},

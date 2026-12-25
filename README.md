@@ -50,6 +50,7 @@ With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
     npm start        # in a second terminal
     npm test         # plays all three endings
     npm run test:bot # random clicking
+    node tests/settings.js     # range and reactor settings stay with their ship
     node tests/balance.js      # win rate, losses, length and enemies per campaign stage
     node tests/upgrades.js 2   # is every ship upgrade worth the same? (2 = levels)
     node tests/campaign.js 0 3 # whole campaigns with a simple bot (0 Concord, 2 Iskari, 3 Foundry). Ends with a money book: income, spending and what held the next ship back
