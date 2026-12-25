@@ -159,6 +159,11 @@ canvas.mfx{width:calc(100% + 32px);margin:-16px -16px 4px;aspect-ratio:560/220;d
 @media (pointer:coarse),(max-width:760px){.hk{display:none}.ht{display:block}.hstk{display:block}.hspd{display:flex}}
 @media (max-width:1180px){#btStat i{width:80px}.bdock .scw .dt1{gap:6px;padding-left:5px}.bdock .rg{width:50px;height:50px}.bdock .squad .rg{width:34px;height:34px}.bdock .squad .rg .ic{width:12px;height:12px}}
 
+/* ---------- tutorial: one card and one ring that points at things ---------- */
+#tut{position:fixed;inset:0;z-index:20;pointer-events:none}.tcard{position:absolute;left:0;top:0;width:min(340px,calc(100vw - 24px));padding:16px 18px 14px;border-radius:22px;pointer-events:auto;background:linear-gradient(155deg,#2a3158f5,#171c3af5);box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 0 0 1px rgba(var(--ac3),.5),0 18px 44px rgba(0,0,8,.6)}
+.tcard h3{font-size:19px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}.tcard h3 small{font-size:13px;font-weight:400;color:var(--dim);white-space:nowrap}.tcard p{margin:7px 0 12px;font-size:15px;line-height:1.42}.tcard .row{justify-content:space-between}.tcard .lnk{font-size:14px}.tcard kbd{font:inherit;font-weight:500;color:var(--ac)}
+.tring{position:absolute;left:0;top:0;border-radius:22px;box-shadow:0 0 0 2.5px var(--ac),0 0 26px 4px rgba(var(--ac3),.6),inset 0 0 18px rgba(var(--ac3),.3);animation:tpulse 1.5s ease-in-out infinite}@keyframes tpulse{50%{opacity:.45}}
+
 /* ---------- phone ---------- */
 @media (max-width:1080px){.sheet.base{grid-template-columns:270px minmax(0,1fr)}.yard{grid-template-columns:minmax(0,1fr)}.yd{position:static;order:-1}.yd .mv{height:200px;aspect-ratio:auto;object-fit:cover}.ftb{grid-template-columns:62px minmax(0,1fr) auto}}
 @media (max-width:860px){html,body{height:auto}.app{position:relative;inset:auto;overflow:visible;overflow:clip;padding:0 12px 28px;--gb:blur(18px) saturate(1.5) brightness(1.05)}
@@ -187,7 +192,7 @@ canvas.mfx{width:calc(100% + 32px);margin:-16px -16px 4px;aspect-ratio:560/220;d
     </header>
     <nav class="views glass" aria-label="View"><button class="btn on" data-a="view" data-v="map"><span data-ic="map"></span> Galaxy</button><button class="btn" data-a="view" data-v="orr"><span data-ic="orr"></span> System</button><button class="btn" data-a="view" data-v="sys"><span data-ic="fleet"></span> Fleet</button></nav>
     <div class="tools"><button class="rnd glass" id="qs" data-a="snd" title="Sound on or off (M)" aria-label="Sound"></button><button class="rnd glass" id="mnb" data-a="menu" title="Menu" aria-label="Menu" aria-expanded="false"><span data-ic="more"></span></button>
-      <div class="menu glass" id="menu" hidden><span class="sndw"></span><button class="btn" data-a="guide">How to play</button><button class="btn" data-a="askNew">New game</button><h3>Log</h3><ul class="log" id="sLog"></ul></div></div>
+      <div class="menu glass" id="menu" hidden><span class="sndw"></span><button class="btn" data-a="guide">How to play</button><button class="btn" data-a="tutor">Tutorial</button><button class="btn" data-a="askNew">New game</button><h3>Log</h3><ul class="log" id="sLog"></ul></div></div>
     <div class="zooms glass"><button class="btn" data-a="mapz" data-v="0.8" aria-label="Zoom out">−</button><button class="btn" data-a="mapz" data-v="0" title="Reset view" aria-label="Reset view"><span data-ic="turn"></span></button><button class="btn" data-a="mapz" data-v="1.25" aria-label="Zoom in">+</button></div>
   </div>
   <aside class="side">
@@ -198,6 +203,7 @@ canvas.mfx{width:calc(100% + 32px);margin:-16px -16px 4px;aspect-ratio:560/220;d
   <p class="last" id="sLast"></p>
 </div>
 <div class="modal" id="modal" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="tut" hidden><div class="tring"></div><div class="tcard glass" role="status"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -508,7 +514,7 @@ function hurt(B,t,a,kind,ty,from,px,py,pz){const T=DT[ty]||DT.kin;a*=DMG;if(B.t<
  if(t.sh>0){const s=Math.min(t.sh,left*T.s);t.sh-=s;left-=s/T.s;t.shf=B.t;if(t.sh<=0){if(t.cls!='ftr'&&B.t-t.shb>12)say(B,t,'SHIELD DOWN');t.shb=B.t}
   if(from){const l=dist(from,t)||1,w=(HW[t.cls]||8)*.85;hx+=(from.x-t.x)/l*w;hy+=(from.y-t.y)/l*w;hz+=(from.z-t.z)/l*w}
   if(t.cls!='ftr'){const A=axes(t),k=(t.cls=='drd'?.9:1)*BS(t.cls,t.fa),dx=hx-t.x,dy=hy-t.y,dz=hz-t.z;t.imp.push([(dx*t.fx+dy*t.fy+dz*t.fz)/k,(dx*A.ux+dy*A.uy+dz*A.uz)/k,(dx*A.rx+dy*A.ry)/k,B.t,Math.min((HW[t.cls]||8)*.95,4+(HITR[kind]||5)*.8)/k]);if(t.imp.length>8)t.imp.shift()}}
- left+=past;const on=left>.001?left*T.h:0;t.hitT=B.t;if(on){t.hp-=on;t.hullT=B.t}
+ left+=past;const on=left>.001?left*T.h:0;t.hitT=B.t;if(on){t.hp-=on;t.hullT=B.t;if(B.drill)t.hp=Math.max(t.hp,t.side?B.drill==1?t.maxHp*.35:0:t.maxHp*.4)}
  if(!CL[t.cls].small&&!B.eng[t.side])B.eng[t.side]=B.t||.01;
  fxp(B,{x:on?x:hx,y:on?y:hy,z:on?z:hz,r:(HITR[kind]||5)*(on?1:.55),life:.3,max:.3,side:t.side,type:on?'hit':'shield',k:kind});
  if(on&&t.cls!='ftr'){if(Math.random()<.22){const guns=t.tur.filter(q=>q.o<=0&&MD[q.m].t=='w');let S,nm;const w=pick(ARC[arc].sys);
@@ -1046,8 +1052,8 @@ document.addEventListener('keydown',e=>{if(e.key.toLowerCase()=='m'&&!e.metaKey&
 /* Which fights happen among rocks. */
 /* Asteroids lie in belts, at ore bodies and around raider dens and outposts. The place sets the seed: same place, same rocks. */
 function rockField(){const s=cur(),p=bodyAt();if(!p||s.type=='lair')return null;const n=p.t=='belt'||s.type=='belt'&&atF()?[2,4]:p.poi=='outpost'||s.type=='den'&&atF()?[2,2]:p.poi=='ore'?[1,3]:null;return n&&{s:(p.sd||1)+s.id*131+G.pos*17,n}}
-function startBattle(enemy,ctx){stopRoute();const mine=G.fleet.slice();
- if(G.missions.some(m=>m.type=='escort'))mine.push({id:'frt',cls:'frt',name:'Freighter',hp:null});if(G.seed)mine.push(seedShip());
+function startBattle(enemy,ctx){stopRoute();const mine=ctx.mine||G.fleet.slice();
+ if(!ctx.drill&&G.missions.some(m=>m.type=='escort'))mine.push({id:'frt',cls:'frt',name:'Freighter',hp:null});if(!ctx.drill&&G.seed)mine.push(seedShip());
  const eb=enemy.some(e=>CL[e.cls].back),eform=pick((eb?['line','sphere','wedge']:['line','wedge','pincer']).filter(f=>!formOK(f,enemy)));
  if(!FORM[G.form]||formOK(G.form,mine))G.form='line';
  const field=ctx.field===undefined?rockField():ctx.field;
@@ -1167,7 +1173,7 @@ function renderBtCtl(){const el=$('#btCtl');if(!el||BT.done)return;const f=G.for
  const more=`<button class="rnd glass ${BT.more?'on':''}" data-a="more" title="Range, reactor, movement and sound" aria-label="More orders">${ic('more')}</button>`,rt=`<button class="retr ${sm?'':'glass'}" data-a="retreat" title="Jump out in 6 seconds" ${B.retreat>=0||G.prev==null?'disabled':''}>${ic('retreat')}${B.retreat>=0?'Leaving':'Retreat'}</button>`;
  $('#btL').innerHTML=fight?sm?'':rt:`<h2>${BT.ctx.title}</h2>`;
  $('#btR').innerHTML=sm?(fight?`<button class="rnd glass ${BT.paused?'on':''}" data-a="speed" data-v="0" aria-label="Pause">${ic(BT.paused?'play':'pause')}</button>`:'')+more:`${more}${fight&&R3?`<button class="rnd glass ${BT.chase?'on':''}" data-a="chase" title="Follow the selected ship and keep its target in sight (C)" aria-label="Follow camera">${ic('eye')}</button>`:''}<button class="rnd glass" data-a="snd" title="Sound on or off (M)" aria-label="Sound">${ic(SND.on?'snd':'mute')}</button><button class="rnd glass" data-a="fs" id="fsBtn" title="Fullscreen" aria-label="Fullscreen">${ic('fs')}</button>${fight?`<div class="spds glass"><button class="btn ${BT.paused?'on':''}" data-a="speed" data-v="0" title="Pause (Space)" aria-label="Pause">${ic(BT.paused?'play':'pause')}</button>${[.5,1,3].map(v=>`<button class="btn ${!BT.paused&&BT.speed==v?'on':''}" data-a="speed" data-v="${v}" title="${v==.5?'Half':v==1?'Normal':'Triple'} speed">${v==.5?'½':v}×</button>`).join('')}</div>`:''}`;
- const dpl=fight?'':`<div class="dep glass"><div class="forms"><button class="btn pri go" data-a="fight">${ic('atk')}<span>Engage</span></button>${Object.keys(FORM).map(k=>{const no=formOK(k,BT.mine);return `<button class="fcard ${f==k?'on':''}" data-a="form" data-v="${k}" title="${no?'Not available: '+no:FORM[k].d}" ${no?'disabled':''}>${fdia(k)}<span><b>${FORM[k].n}</b><span class="row" id="fc-${k}">${no?ic('lock'):fcCell(k)}</span></span></button>`}).join('')}<span class="fcard foe2" title="Enemy formation: ${FORM[BT.eform].n}">${fdia(BT.eform)}<span><b class="red">Enemy</b><span class="dim">${FORM[BT.eform].n}</span></span></span></div><p id="fcLine">${fcLine()}</p><p>${intel(BT.enemy)}</p>${B.rocks.length?`<p><b class="amb">Asteroids.</b> Rocks stop shots, beams and missiles, for both sides. Small ones break under fire, big ones do not.</p>`:''}</div>`;
+ const dpl=fight?'':`<div class="dep glass"><div class="forms"><button class="btn pri go" data-a="fight">${ic('atk')}<span>Engage</span></button>${Object.keys(FORM).map(k=>{const no=formOK(k,BT.mine);return `<button class="fcard ${f==k?'on':''}" data-a="form" data-v="${k}" title="${no?'Not available: '+no:FORM[k].d}" ${no?'disabled':''}>${fdia(k)}<span><b>${FORM[k].n}</b><span class="row" id="fc-${k}">${no?ic('lock'):fcCell(k)}</span></span></button>`}).join('')}<span class="fcard foe2" title="Enemy formation: ${FORM[BT.eform].n}">${fdia(BT.eform)}<span><b class="red">Enemy</b><span class="dim">${FORM[BT.eform].n}</span></span></span></div><p id="fcLine">${fcLine()}</p><p>${BT.ctx.drill?'<b class="red">Practice targets.</b> Two worn-out raider frigates.':intel(BT.enemy)}</p>${B.rocks.length?`<p><b class="amb">Asteroids.</b> Rocks stop shots, beams and missiles, for both sides. Small ones break under fire, big ones do not.</p>`:''}</div>`;
  el.innerHTML=sm?dpl+ords+`<div class="bpan glass">${shipCards()}${fight&&!BT.fly?`<div class="m4">${manBtns()}</div><div class="l3">${g1.length==1&&SP[g1[0][0].cls]?spBtn(g1[0],''):`<span class="nosp">${g1.length==1?'No special on this ship':'Orders go to all ships. Tap one for its special'}</span>`}${rt}</div>`:''}</div>`:dpl+ords+(fight&&!wg&&!BT.fly?`<div class="ords glass">${manBtns()}</div>`:'')+shipCards();
  wh.hidden=!wg;wh.innerHTML=wg?wheelHtml(wg):'';if(wg&&BT.W&&BT.W.R)wheelPut(wh,BT.W);const d=el.querySelector('.dep');if(d){d.scrollTop=top;d.querySelector('.forms').scrollLeft=fx}
  BT.dk=el.offsetHeight+(sm?14:24);$('#sheet').style.setProperty('--dk',BT.dk+'px');liveCards();helmUI()}
@@ -1984,7 +1990,7 @@ function drawBattle(){if(!BT)return;if(R3)return draw3();const c=$('#bc');if(!c)
   if(u.side==1&&members().some(m=>m.foc==u.id)){x.strokeStyle='#fff';x.lineWidth=1.5;x.setLineDash([5,4]);x.beginPath();x.arc(u.x,u.y,u.cls=='drd'?44:26,0,7);x.stroke();x.setLineDash([])}}
  for(const f of B.fx){if(f.type!='boom')continue;const p=1-f.life/f.max;x.globalAlpha=1-p;x.strokeStyle=COL[f.side];x.lineWidth=2;x.beginPath();x.arc(f.x,f.y,f.r*(.3+p),0,7);x.stroke()}
  x.globalAlpha=1}
-function finishBattle(){SND.hush();SND.play(BT.B.over=='win'?'win':BT.B.over=='retreat'?'warp':'lose',{ui:1});const B=BT.B,ctx=BT.ctx;let res=B.over,dead=0;const tow=[],lost=[],L=[],LOD=B.u.find(u=>u.cls=='lod'&&u.side===0&&u.alive),vet=[];
+function finishBattle(){if(BT.ctx.drill)return drillEnd();SND.hush();SND.play(BT.B.over=='win'?'win':BT.B.over=='retreat'?'warp':'lose',{ui:1});const B=BT.B,ctx=BT.ctx;let res=B.over,dead=0;const tow=[],lost=[],L=[],LOD=B.u.find(u=>u.cls=='lod'&&u.side===0&&u.alive),vet=[];
  G.fleet=G.fleet.filter(s=>{const u=B.u.find(u=>u.sid===s.id&&u.side===0);if(u&&u.alive){s.hp=Math.max(1,Math.round(u.hp));if(res=='win')s.xp=(s.xp||0)+1;return true}if(res!='lose'&&Math.random()<(res=='win'?BAL.tow:u&&B.u.some(x=>x.alive&&!x.side&&x.sid&&!ESC(x.cls))?BAL.towRun:0)){s.hp=Math.max(1,Math.round(stats(s).maxHp*BAL.towHull));if(res=='win')s.xp=(s.xp||0)+1;tow.push(s.name);return true}lost.push(s.name+' ('+CL[s.cls].n+')');(BT.gone=BT.gone||[]).push(s);if(LOD&&s.xp)vet.push(s.xp);dead+=needOf(s);return false});
  if(!G.fleet.length)res='lose';
  if(B.freightLost&&G.missions.some(m=>m.type=='escort')){G.missions=G.missions.filter(m=>m.type!='escort');L.push('<span class="red">The freighter was lost. Escort contract void.</span>')}
@@ -1997,8 +2003,9 @@ function finishBattle(){SND.hush();SND.play(BT.B.over=='win'?'win':BT.B.over=='r
  else{head='Flotilla lost';G.wreck=pick(BT.gone||[null]);next=rescue}
  if(tow.length)L.push(`<span class="amb">Wrecked but towed home:</span> ${tow.join(', ')}. Crew alive, hull in pieces: repair before you fly on.`);
  if(lost.length)L.push('<span class="red">Lost:</span> '+lost.join(', '));
- BT.next=next;save();
- $('#btL').innerHTML=$('#btR').innerHTML=$('#helm').innerHTML='';$('#whl').hidden=true;$('#btStat').hidden=true;$('#btCtl').className='res glass';$('#btCtl').innerHTML=`<h3 class="${res=='win'?'amb':'red'}">${head}</h3>${L.map(l=>`<p>${l}</p>`).join('')}<div class="row end"><button class="btn pri" data-a="endbattle">Continue</button></div>`;if(R3)drawBattle()}
+ BT.next=next;save();btResult(head,res=='win',L)}
+/* The closing panel of a battle. */
+function btResult(head,good,L){$('#btL').innerHTML=$('#btR').innerHTML=$('#helm').innerHTML='';$('#whl').hidden=true;$('#btStat').hidden=true;$('#btCtl').className='res glass';$('#btCtl').innerHTML=`<h3 class="${good?'amb':'red'}">${head}</h3>${L.map(l=>`<p>${l}</p>`).join('')}<div class="row end"><button class="btn pri" data-a="endbattle">Continue</button></div>`;if(R3)drawBattle()}
 /* One ship left and no money for a second: the starbase signs one over, now and then. */
 function relief(){const c=G.fa?'frg':'drv';if(G.fleet.length+dock().length>1||G.cr>=fullCost(c,G.fa)||(G.reliefD!=null&&G.day-G.reliefD<BAL.reliefDays))return false;G.reliefD=G.day;const s=newShip(c,G.fa);G.fleet.push(s);G.ppl=Math.min(Math.max(cap(),crewOf(G.fleet)),Math.max(G.ppl,crewOf(G.fleet)));log(`<span class="mint">Your side signs over the ${s.name}</span>, a used ${CL[c].n}. One ship is not a flotilla.`);return true}
 /* The whole fleet is gone: two ships, some money and a quiet stretch to rebuild in. Numbers: BAL. */
@@ -2247,7 +2254,7 @@ const ACT={
  plant(){if(!G.seed||!cur().cradle||G.end)return;startBattle(genEnemy(foePow('cradle',8,cday(),fieldStr(),easeK()),8,false,0),{title:'The Cradle',onWin:()=>{if(!G.seed){dialog('The seed is gone',`<p>The blockade is broken, but the seed died in the fight. A new one will ripen at Anchorage in twenty days.</p>`,[{t:'Fly on',p:1}]);return}G.seed=null;ending('The Cradle blooms',['The seed ship sinks into warm oceans, its husk opens, and the first roots take hold.',`${G.ppl} of your brood are there to see it. The Iskari have a second home.`]);renderAll2()}})},
  converge(){if(G.fa!=3||(G.asm||0)<ASM||G.end)return;startBattle(coalAt('converge'),{title:'Convergence',onWin:()=>{ending('Convergence',['The last coalition flagship goes silent. Its crew does not.',`${G.asm} minds now run in the Foundry. There is nobody left to disagree.`]);renderAll2()}})},
  askNew(){sidePick(true)},
- side(f){closeSheet();newGame(+f);YFA=+f;renderAll()},
+ side(f){closeSheet();newGame(+f);YFA=+f;tutNew();renderAll()},
  dlg(i){const b=DLG[+i];closeSheet();b&&b.fn&&b.fn()},
  jump(){if(BUSY)return;const r=route(G.cur,G.sel);if(!r||G.fuel<r.fuel)return;ROUTE=r.path.slice();legGo()},
  fly(v){flyTo(+v)},
@@ -2271,6 +2278,8 @@ const ACT={
  ysel(v){BTAB='yard';YSEL=v;if(!ROST(YFA).includes(v))YFA=G.fa||0;if(innerWidth<=1080)setTimeout(()=>{const e=$('.yd');e&&e.scrollIntoView({block:'nearest'})},30)},
  sv(v){SV=v},
  guide(){guide();return 'x'},
+ tutor(){if(MODE!='none'||BUSY||FLY)return;tutMenu();return 'x'},
+ tut(v){tutDo(v)},
  sellq(id){const s=shipBy(id);if(!s)return;const m=MODE;dialog('Sell '+s.name+'?',`<p>You get <b class="amb">${sellVal(s)} cr</b>. Its crew stays with you.</p>`,[{t:'Keep it',fn:()=>{MODE='base';renderBase()}},{t:'Sell',p:1,fn:()=>{MODE='base';ACT.sell(id);BTAB='yard';renderAll()}}]);return 'x'},
  yfa(v){YFA=+v},
  buy(v){const [k,bare]=v.split(':'),c=CL[k],cost=yCost(k)+(bare?0:kitCost(k,YFA));const no=crewNo(G.fleet.concat({cls:k,fa:YFA}));if(G.cr<cost||(no&&dock().length>=DOCKMAX)||(c.req&&!G.res[c.req]))return;G.cr-=cost;const s=newShip(k,YFA,bare);(no?dock():G.fleet).push(s);BNEW=s.id;log(`Commissioned the ${clsN(s)} <b>${s.name}</b>${no?', now in reserve':''}${bare?'. It has no guns or gear yet':''}.`);if(bare){FT.id=s.id;FT.slot=0;ACT.tab('ship');SV='mods'}},
@@ -2310,14 +2319,14 @@ const ACT={
  view(v){if(!BUSY&&v)setView(v)},
  scanj(){const s=sys(G.sel);if(!has('sci')||!cur().links.includes(s.id))return;const e=rollEncounter(s,!s.visited);s.fore={day:G.day,enemy:e?e.enemy:null,why:e?e.why:''};if(!s.done&&!s.den){if(s.type=='den')s.den=foesAt('den',s);if(s.type=='lair'&&!G.won)s.den=foesAt('lair',s)}log(`Scanned the jump to ${s.name}: ${e?e.enemy.length+' hostiles waiting':'clear'}.`)},
  wait(){const s=cur();G.day+=1;G.fleet.forEach(f=>{const m=stats(f).maxHp;f.hp=Math.min(m,f.hp+Math.ceil(m*.05))});log('Held position for a day. Crews patched what they could.');if(s.type!='base'&&G.day>3&&Math.random()<(.1+.02*s.depth)*preyK())contact(foesAt('wait',s),FAC[owner(s)].pl+' found the fleet at rest.',()=>renderAll())},
- fight(){if(BT){BT.phase='fight';if(BT.fcStop)BT.fcStop();renderBtCtl()}},
+ fight(){if(BT){BT.phase='fight';BT.B.drill=BT.ctx.drill;if(BT.fcStop)BT.fcStop();renderBtCtl()}},
  zoom(v){if(R3){camZoom(+v);if(BT.done)drawBattle()}},
  fs(){const b=$('#fsBtn');if(document.fullscreenElement){document.exitFullscreen();return}const m=$('#modal');try{const q=m.requestFullscreen?m.requestFullscreen():Promise.reject();q.catch(()=>{if(b){b.title='Fullscreen is blocked here';b.disabled=true}})}catch(e){if(b){b.title='Fullscreen is blocked here';b.disabled=true}}},
  speed(v){v=+v;if(v==0)BT.paused=!BT.paused;else{BT.paused=false;BT.speed=v}renderBtCtl()},
  retreat(){if(BT.B.retreat<0&&G.prev!=null){BT.B.retreat=6;renderBtCtl()}},
  endbattle(){const n=BT.next;BT=null;SND.setMode('map');if(R3){free3(R3);try{R3.rn.dispose();R3.rn.forceContextLoss()}catch(e){}R3=null}closeSheet();n&&n()}
 };
-document.addEventListener('click',e=>{const mn=$('#menu');if(!mn.hidden&&(!e.target.closest('.tools')||e.target.closest('[data-a=guide],[data-a=askNew]')))ACT.menu();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=ACT[b.dataset.a];if(!f)return;{const q=USND[b.dataset.a];if(q!=='')SND.play(q||'tick',{ui:1})}f(b.dataset.v,e);if(MODE!='battle')renderAll()});
+document.addEventListener('click',e=>{const mn=$('#menu');if(!mn.hidden&&(!e.target.closest('.tools')||e.target.closest('[data-a=guide],[data-a=askNew],[data-a=tutor]')))ACT.menu();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=ACT[b.dataset.a];if(!f)return;{const q=USND[b.dataset.a];if(q!=='')SND.play(q||'tick',{ui:1})}f(b.dataset.v,e);if(MODE!='battle')renderAll()});
 function tween(ts){ANIM.k=clamp((ts-ANIM.t0)/600,0,1);drawMap();if(ANIM.k<1)return requestAnimationFrame(tween);G.cur=ANIM.b.id;G.pos=cur().fb;ANIM=null;BUSY=false;arrive();renderAll()}
 
 /* ---------- shared 3D bits + system view (the fleet and local scenery at the current system) ---------- */
@@ -2536,8 +2545,101 @@ function migrate0(){if(G.fitv==1){let b=0;for(const s of G.fleet)if(s.cls=='frg'
   if(b)log(`Frigates now carry light weapons only. Medium guns were traded in for ${b} cr.`);G.cr+=b;const fix=a=>a&&a.forEach(e=>{if(e.cls=='frg')e.fit=randFit('frg',3)});G.missions.forEach(m=>fix(m.enemy));for(const s of G.sys){fix(s.den);if(s.fore)fix(s.fore.enemy);(s.missions||[]).forEach(m=>fix(m.enemy))}G.fitv=2}
  if(G.fitv)return;G.fitv=2;for(const s of G.fleet){if(!s.fit){const old={int:60,frg:130,sci:100,dst:340,cmd:220,art:110,car:300}[s.cls]||100;const r=clamp(s.hp/(old*(1+.2*((s.up||{}).a||0))),.1,1);s.fit=STOCK[s.cls].slice();s.hp=Math.round(stats(s).maxHp*r)}}
  const l=G.res.cmd||0;if(l>2){let b=0;for(let i=2;i<l;i++)b+=2+i;G.res.cmd=2;G.data+=b;log(`Fleet doctrine changed: five ships at most. ${b} research data refunded.`)}for(const s of G.sys)s.den=null,s.fore=null,s.missions=null;for(const m of G.missions)if(m.enemy)m.enemy=foesAt('bounty',sys(m.to))}
+/* ---------- tutorial ----------
+   Two parts: 'map' walks through the first contract and jump, 'fight' is a practice battle with copies of your ships, so nothing in it counts.
+   A step points at something (at), says one thing (t, p) and waits until the player has done it (ok) or pressed Next. Optional:
+   m: the screen it belongs to, use: leave the step out when false, on: runs when it starts, run: let the battle run meanwhile (else it is paused),
+   then/hold: what to say once it is done and for how long the battle runs on, go: own button [label, action], must: no Next, auto: what Next does for a player who would rather not do it, so that no later card is lost. */
+const TKEY='lodestar-tutorial';let TUT=null,TUTON=false;
+const tSee=q=>[...document.querySelectorAll(q)].find(e=>e.getClientRects().length),tTap=()=>matchMedia('(pointer:coarse)').matches?'Tap':'Click',atB=()=>cur().type=='base'&&atF();
+/* A ship on the battle screen, as a box the ring can go round. */
+const tShip=u=>{if(!u||u._sx==null||!R3)return null;const c=$('#bc').getBoundingClientRect(),r=clamp((u._r||20)*1.1,30,120);return u._sx<20||u._sy<70||u._sx>c.width-20||u._sy>c.height-(BT.dk||120)?null:{left:c.left+u._sx-r,top:c.top+u._sy-r,right:c.left+u._sx+r,bottom:c.top+u._sy+r,ship:1}};
+const tMine=()=>mineAll(),tFoe=()=>BT.B.u.filter(u=>u.side==1&&u.alive&&u.cls!='ftr').map(tShip).find(Boolean);
+/* Turn the view so that the enemy stands behind your ships, unless one is in sight anyway. The camera drifts to the chosen ship, so the step looks again if the enemy slips out of the picture. */
+const tAim=()=>{const a=tMine(),f=BT.B.u.filter(u=>u.side==1&&u.alive&&u.cls!='ftr');if(!R3||following()||tFoe()||!a.length||!f.length)return;const c=centroid(members().length?members():a),e=f.sort((p,q)=>dist(p,c)-dist(q,c))[0];R3.az=Math.atan2(c.x-e.x,c.y-e.y);R3.el=.45};
+/* The neighbouring star that leads to the selected one, on the chart. */
+const tStar=()=>{const n=cur().links.slice().sort((a,b)=>hops(a,G.sel)-hops(b,G.sel))[0],p=MP[n],c=$('#map'),q=c.getBoundingClientRect();return MC.view=='map'&&p?{left:q.left+p[0]-20,top:q.top+p[1]-20,right:q.left+p[0]+20,bottom:q.top+p[1]+20,ship:1,el:c}:null};
+/* The contract to recommend: in another system, weak enemies, a short way. */
+const tHard=m=>m.enemy&&winGuess(m.enemy)<.8?1:0,tOffer=()=>(cur().missions||[]).filter(m=>m.type!='survey'||has('sci')).sort((a,b)=>!a.hops-!b.hops||tHard(a)-tHard(b)||a.hops-b.hops)[0];
+const TSTEP={map:[
+ {id:'hello',t:'New here?',p:()=>'A short tour shows you how to earn money, travel and steer a battle. It takes about five minutes, and you can stop at any point.',go:['Start the tour','next']},
+ {id:'goal',at:'#sGoal',t:'Your goal',p:()=>`${SIDE[G.fa].g} You start small, so first you need money and more ships.`},
+ {id:'tobase',use:()=>!atB(),at:()=>tSee('#sTip .btn'),t:'Find a starbase',p:()=>'The next part takes place inside a starbase. Fly to one and the tour goes on there, or press Next to leave it out.',ok:atB},
+ {id:'dock',use:atB,at:()=>tSee('.sysa [data-a=dock]')||tSee('[data-a=dock]'),t:'Dock at the starbase',p:()=>`Starbases sell ships, repairs, fuel and research, and they have paid work. ${tTap()} <b>Dock</b>.`,ok:()=>MODE=='base',auto:()=>{G.sel=G.cur;ACT.dock()}},
+ {id:'fleet',m:'base',use:atB,at:'.bfleet',t:'Your fleet and crew',p:()=>`These are your ships. ${tTap()} one to repair, arm or upgrade it. Every ship needs crew, so free crew decides how many you can fly.`},
+ {id:'yard',m:'base',use:atB,at:()=>tSee('.yt.on'),on:()=>tTab('yard'),t:'Shipyard',p:()=>'Here you buy ships. Each one shows its price and the crew it needs, in red when you are short. A lock means it needs research first. You can buy a ship armed, or only the hull and fit the guns later.'},
+ {id:'lab',m:'base',use:atB,at:'[data-a=tab][data-v=lab]',t:'Research',p:()=>'Now open <b>Research</b>.',ok:()=>BTAB=='lab',auto:()=>tTab('lab')},
+ {id:'data',m:'base',use:atB,at:()=>tSee('.card.lab'),on:()=>tTab('lab'),t:'Research costs data',p:()=>'Research is paid with data, not credits. Surveys, bounties, nebulas, anomalies and raider bases bring data. <b>Crew Quarters</b> is a good first pick, because it makes room for more crew and so for more ships.'},
+ {id:'tab',m:'base',use:atB,at:'[data-a=tab][data-v=mis]',t:'Contracts',p:()=>'Contracts are how you earn credits. Open the list.',ok:()=>BTAB=='mis',auto:()=>tTab('mis')},
+ {id:'kinds',m:'base',use:atB,at:()=>tSee('.bmain .mc'),on:()=>tTab('mis'),t:'What the jobs ask of you',p:()=>`A <b>survey</b> is a scan and needs a ${SCN()}. Cargo runs and patrols mean flying there. A <b>bounty</b> is a fight, and an <b>escort</b> usually ends in one. A red number of days is a deadline. Every card shows the target, the jumps and the pay.`},
+ {id:'take',m:'base',use:()=>atB()&&G.missions.length<3&&tOffer(),at:()=>{const m=tOffer(),b=m&&tSee(`[data-a=take][data-v="${m.id}"]`);return b&&b.closest('.card')},on:()=>{tTab('mis');TUT.n=G.missions.length},t:'Take a contract',p:()=>'This one suits a small fleet. Accept it. You can hold three at once, and dropping one costs nothing.',ok:()=>G.missions.length>TUT.n},
+ {id:'undock',m:'base',use:atB,at:'.btop [data-a=close]',t:'Back to space',p:()=>'Whenever you dock, the line above the tabs suggests what to do next. That is all for now, so <b>undock</b>.',ok:()=>MODE!='base',auto:closeSheet},
+ {id:'drill',t:'Practice battle',p:()=>'Before you leave, try a fight. It is only an exercise: you lose no ships and it takes no days.',go:['Start practice','drill']},
+ {id:'chart',on:()=>setView('map'),at:'.zooms',t:'Reading the chart',p:()=>`Drag the chart to turn it and ${matchMedia('(pointer:coarse)').matches?'use these buttons':'use the wheel or these buttons'} to zoom. An open circle is a star you have not visited, a white dot one you have. A pin marks your goal and your contracts, red marks an enemy base.`},
+ {id:'views',at:'.views',t:'Three views',p:()=>`<b>Galaxy</b> is for jumps between stars. <b>System</b> shows the planets around you: ${tTap().toLowerCase()} one to fly there, which takes days but no fuel. Look for a question mark, there may be something to find.`},
+ {id:'route',on:()=>{if(MC.view!='map')setView('map')},at:()=>tSee('#sTip [data-a=plot]'),t:'Where to next',p:()=>tSee('#sTip [data-a=plot]')?`This line always knows the next sensible step. Use its button, or ${tTap().toLowerCase()} any star on the chart.`:`Now pick a destination. ${tTap()} a star with a line to yours.`,ok:()=>G.sel!=G.cur,auto:()=>{const b=tSee('#sTip [data-a=plot]');G.sel=b?+b.dataset.v:cur().links[0]}},
+ {id:'jump',at:()=>tSee('#sSys [data-a=jump]')||tStar(),below:1,t:'Jump',p:()=>tSee('#sSys [data-a=jump]')?'Here you see what the trip costs in days and fuel. More danger dots mean stronger enemies. Off you go.':`You can only travel through systems you have visited, and this star lies further out. ${tTap()} the marked star first, it is on the way.`,on:()=>{TUT.from=G.cur},ok:()=>G.cur!=TUT.from},
+ {id:'bye',t:'You have the helm',p:()=>`You will find this tour, the practice battle and <b>How to play</b> in the menu at the top right. Good hunting.`,go:['Done','end'],last:1}],
+fight:[
+ {id:'form',m:'battle',at:'.forms',t:'Before the fight',p:()=>`Pick a formation. The figure on each one is your chance of winning if you give no orders at all. Then press <b>Engage</b>.`,ok:()=>BT.phase=='fight',must:1},
+ {id:'look',m:'battle',run:1,at:'#btStat',t:'Your ships fight on their own',p:()=>`The bars compare what is left of both sides. Drag to look around, ${matchMedia('(pointer:coarse)').matches?'pinch':'use the wheel'} to zoom.`},
+ {id:'pick',m:'battle',use:()=>groups(tMine()).length>1||BT.sel=='all',at:()=>tSee('#btCtl [data-a=ship]:not(:disabled)'),t:'Choose a ship',p:()=>`The battle is paused, so take your time. ${tTap()} a ship down here, or out in space. Inner ring: hull. Outer ring: shield.`,on:()=>{BT.sel='all'},ok:()=>BT.sel!='all'&&members().length>0,auto:()=>{BT.sel=squad(tMine()[0].id);renderBtCtl()}},
+ {id:'foe',m:'battle',at:()=>{const f=tFoe(),t=performance.now();if(f)TUT.saw=t;else if(t-(TUT.saw||t)>1200){tAim();TUT.saw=t}return f},on:()=>{TUT.saw=performance.now();tAim()},t:'Give it a target',p:()=>`${tTap()} an enemy ship, they are the red ones. Several ships on one target win fights.`,ok:()=>tMine().some(u=>u.foc),then:'It turns to attack.',hold:2600},
+ {id:'man',m:'battle',use:()=>tMine().length>0,at:()=>tSee('#mnbehind'),t:'Order a manoeuvre',p:()=>'A hit from behind does <b>double damage</b>. Order <b>Get behind</b>. The others: a fast pass, hiding behind a friend, and running off to recharge.',ok:()=>tMine().some(u=>u.man),then:'Watch it swing round to the stern. It comes back to normal by itself.',hold:5500},
+ {id:'more',m:'battle',at:()=>tSee('[data-a=more]'),t:'Range and reactor',p:()=>'More orders are behind this button.',ok:()=>BT.more,auto:()=>ACT.more()},
+ {id:'range',m:'battle',use:()=>BT.more,at:'.orders',t:'Range and reactor',p:()=>'Short guns want <b>Close</b>, long guns want <b>Far</b>. The reactor moves power to guns, shields or speed, and always takes it from the rest. Try one.',on:()=>{TUT.o=tOrd()},ok:()=>tOrd()!=TUT.o,then:'Done. The ship keeps this until you change it.',hold:1800},
+ {id:'eye',m:'battle',use:()=>R3&&!BT.fly,at:()=>tSee('[data-a=chase]')||tSee('[data-a=more]'),t:'Follow a ship',p:()=>'The eye puts the camera behind the chosen ship. You need it to fly one yourself.',on:()=>{if(!small())BT.more=false},ok:()=>following(),auto:()=>ACT.chase()},
+ {id:'fly',m:'battle',use:()=>R3&&following(),at:'.hin',t:'Take the helm',p:()=>`Now ${tTap().toLowerCase()} <b>Fly this ship</b>.`,on:()=>{if(BT.more&&small()){BT.more=false;renderBtCtl()}},ok:()=>BT.fly,auto:helmOn},
+ {id:'steer',m:'battle',run:1,use:()=>BT.fly,at:()=>tSee('#hStk'),t:'You are flying',p:()=>tSee('#hStk')?'Drag the stick to steer. The buttons on the right change speed. The guns fire by themselves when something is in front of you.':'<kbd>A</kbd> <kbd>D</kbd> turn, <kbd>↑</kbd> <kbd>↓</kbd> climb and dive, <kbd>W</kbd> <kbd>S</kbd> change speed. The guns fire by themselves when something is in front of you.',on:()=>{TUT.fly=0},ok:()=>TUT.fly>2.5,then:'Good. A ship you fly is faster and harder to hit.',hold:3500},
+ {id:'back',m:'battle',use:()=>BT.fly,at:'.hbar [data-a=helm]',t:'Hand it back',p:()=>'The crew takes over again when you hand the ship back.',ok:()=>!BT.fly,auto:helmOff},
+ {id:'spec',m:'battle',use:()=>tMine().some(u=>u.spR),on:()=>{const u=members().find(u=>u.spR)||tMine().find(u=>u.spR);BT.sel=squad(u.id);TUT.o=tSpec();renderBtCtl()},at:()=>tSee('#btCtl .sp:not(:disabled)')||tSee('#whl .sp:not(:disabled)'),t:'One big move',p:()=>{const u=members().find(u=>u.spR),S=u&&SP[u.cls];return `Every ship has a special it can use <b>once per battle</b>.${S?` This is <b>${S.n}</b>. ${S.d.split('. ')[0].replace(/\.$/,'')}.`:''} Fire it.`},ok:()=>tSpec()<TUT.o,then:'In a real fight, save it for the right moment.',hold:3500},
+ {id:'end',m:'battle',run:1,on:()=>{BT.B.drill=2},at:()=>tSee('.spds')||tSee('[data-a=speed]'),t:'Finish them off',p:()=>`That is everything. ${tSee('.spds')?'<kbd>Space</kbd> or this button pauses, and orders work while paused.':'This button pauses, and orders work while paused.'} In a real battle that goes badly, <b>Retreat</b> takes six seconds.`,go:['End practice','over']}]};
+const tTab=k=>{if(BTAB!=k){BTAB=k;renderAll()}},tOrd=()=>tMine().map(u=>u.rngO+u.pwr).join(),tSpec=()=>tMine().filter(u=>u.spR).length;
+const tutSeen=v=>{try{if(v)localStorage.setItem(TKEY,'1');return localStorage.getItem(TKEY)=='1'}catch(e){return false}};
+function tutGo(p,i,o){TUT={p,i:i||0,k:'',...o};if(p=='map')G.tut=TSTEP.map[TUT.i].id;if(!TUTON){TUTON=true;requestAnimationFrame(tutFrame)}}
+/* A new campaign offers the tour until somebody has finished or skipped it once. A reload picks it up where it was. */
+function tutNew(){TUT=null;if(!tutSeen())tutGo('map',0)}
+function tutLoad(){const i=TSTEP.map.findIndex(s=>s.id==G.tut);if(i>=0)tutGo('map',i)}
+function tutStop(){TUT=null;delete G.tut;tutSeen(1);$('#tut').hidden=true;save()}
+function tutMenu(){dialog('Tutorial','<p>The tour goes through the starbase, contracts, research, the star chart and a practice battle. You can also go straight to the practice battle. It uses copies of your ships, so nothing is lost.</p>',[{t:'Close'},{t:'Practice battle',fn:()=>drill(null)},{t:'Full tour',p:1,fn:()=>{TUT=null;tutGo('map',1)}}])}
+function tutStep(i){TUT.i=i;TUT.k='';TUT.ok=0;if(TUT.p=='map'&&TSTEP.map[i])G.tut=TSTEP.map[i].id}
+function tutDo(v){if(!TUT)return;const f=document.activeElement;if(f&&f.blur)f.blur();const L=TSTEP[TUT.p],s=L[TUT.i];
+ if(v=='next'){if(s.auto)s.auto();if(!s.auto||!s.ok())tutStep(TUT.i+1)}
+ else if(v=='drill'){tutStep(TUT.i+1);drill(TUT.i)}
+ else if(v=='over'){BT.done=true;drillEnd()}
+ else if(v=='end')tutStop();
+ else if(v=='skip'){const b=TUT.p=='fight';if(b)drillCam();tutStop();if(b&&BT){BT.done=true;BT.next=null;SND.hush();ACT.endbattle()}}}
+/* The practice battle: your own ships, repaired, against two worn-out frigates without specials. While the lessons run nobody can be destroyed (B.drill 1), afterwards only you cannot (2). */
+function drill(ret){const foe=(cls,i)=>({id:'e'+i,cls,fa:1,name:'Target '+CL[cls].n,hp:null,sp:0,fit:stockOf(cls,1).slice(),up:{w:0,a:0,s:0,e:0},xp:0}),L=['frg','frg'].map(foe);L.forEach((s,i)=>s.hp=Math.round(stats(s).maxHp*(i?.5:.7)));
+ TUT=null;tutGo('fight',0,{ret,cam:CAMON});startBattle(L,{title:'Practice battle',drill:1,field:null,mine:G.fleet.map(s=>({...s,hp:null}))});BT.chase=false;renderBtCtl()}
+function drillCam(){CAMON=!!TUT.cam;try{localStorage.setItem('lodestar-cam',CAMON?'1':'0')}catch(e){}}
+function drillEnd(){SND.hush();SND.play('win',{ui:1});const r=TUT&&TUT.ret;if(TUT)drillCam();$('#tut').hidden=true;BT.next=()=>{if(r!=null)tutGo('map',r);else{TUT=null;tutSeen(1)}renderAll()};
+ btResult('Practice over',true,['Your ships are as they were, and no time has passed.','For real fights: put several guns on one target, get behind big slow ships, and pause whenever it gets busy.'])}
+function tutFrame(){const box=$('#tut');if(!TUT){TUTON=false;box.hidden=true;return}requestAnimationFrame(tutFrame);
+ const now=performance.now(),dt=Math.min(.1,(now-(TUT.t||now))/1000);TUT.t=now;
+ if(TUT.p=='fight'&&(!BT||BT.done||BT.B.over)){box.hidden=true;return}
+ const L=TSTEP[TUT.p];while(L[TUT.i]&&!TUT.ok&&L[TUT.i].use&&!L[TUT.i].use())tutStep(TUT.i+1);
+ const s=L[TUT.i];if(!s)return TUT.p=='map'?tutStop():void(box.hidden=true);
+ if(TUT.fly!=null&&BT&&BT.fly){const P=BT.B.u[BT.fly-1].pil;if(P&&(P.x||P.y)&&!BT.paused)TUT.fly+=dt}
+ if(TUT.ok){if(now-TUT.ok>s.hold)return tutStep(TUT.i+1)}
+ else if(TUT.k&&s.ok&&s.ok()){if(!s.then)return tutStep(TUT.i+1);TUT.ok=now;if(BT&&BT.paused)ACT.speed(0)}
+ if(MODE!=(s.m||'none')){if(s.m=='base'&&MODE=='none'&&!BUSY)tutStep(L.findIndex(x=>x.id=='dock'));box.hidden=true;return}
+ if(BUSY||FLY||!$('#menu').hidden){box.hidden=true;return}
+ if(!TUT.k){if(s.on)s.on();if(BT&&BT.phase=='fight'&&!!BT.paused==!!s.run)ACT.speed(0);TUT.k=s.id;TUT.el=null;if(BT)renderBtCtl()}
+ const host=document.fullscreenElement||document.body;if(box.parentNode!=host)host.appendChild(box);box.hidden=false;
+ const ring=box.children[0],card=box.children[1],h=`<h3>${s.t}<small>${TUT.i+1} of ${L.length}</small></h3><p>${TUT.ok?`<span class="mint">${s.then}</span>`:s.p()}</p><div class="row">${s.last?'<span></span>':'<button class="lnk" data-a="tut" data-v="skip">Skip tutorial</button>'}${TUT.ok||s.must?'':s.go?`<button class="btn sm pri" data-a="tut" data-v="${s.go[1]}">${s.go[0]}</button>`:`<button class="btn sm ${s.ok?'':'pri'}" data-a="tut" data-v="next">Next</button>`}</div>`;
+ if(TUT.h!=h){TUT.h=h;card.innerHTML=h}
+ const e=TUT.ok||!s.at?null:typeof s.at=='string'?tSee(s.at):s.at();const nd=e&&(e.nodeType?e:e.el);if(nd&&TUT.el!=nd.id+s.id){TUT.el=nd.id+s.id;const q=nd.getBoundingClientRect();if(q.top<(e.el?0:60)||q.bottom>innerHeight-10)nd.scrollIntoView({block:e.el?'start':'center'})}
+ tutPlace(ring,card,e,s.below)}
+/* The ring goes round the target; the card goes beside it where there is room, or to a quiet spot. */
+function tutPlace(ring,card,e,below){const r=e&&(e.nodeType?e.getBoundingClientRect():e),W=innerWidth,H=innerHeight,w=card.offsetWidth,h=card.offsetHeight,g=18;ring.hidden=!r;
+ if(r){const l=Math.max(3,r.left-6),t=Math.max(3,r.top-6);ring.style.width=Math.min(W-3,r.right+6)-l+'px';ring.style.height=Math.min(H-3,r.bottom+6)-t+'px';ring.style.transform=`translate(${l}px,${t}px)`;ring.style.borderRadius=r.ship?'50%':''}
+ const bt=MODE=='battle',free=r&&(r.ship||e.closest&&e.closest('#whl')),dk=bt&&BT.dk||0;let x=W<=760?(W-w)/2:bt?24:(W-w)/2,y=bt?(W<=760?132:100):H-h-(W<=860?24:170);
+ if(free){if(r.left<x+w+8&&r.right>x-8&&r.top<y+h+8&&r.bottom>y-8)y=H-dk-h-g}
+ else if(r){const cx=clamp((r.left+r.right-w)/2,12,W-w-12),cy=clamp((r.top+r.bottom-h)/2,12,H-h-12),V=[[cx,r.top-g-h],[cx,r.bottom+g]],S=[[r.right+g,cy],[r.left-g-w,cy]],P=(below?V.reverse():0,bt?V.concat(S):S.concat(V)).find(([a,b])=>a>=8&&b>=8&&a+w<=W-8&&b+h<=H-8);if(P)[x,y]=P;else{x=clamp(r.right-w-14,12,W-w-12);y=H-h-14}}
+ card.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`}
 function start(d){sndUI();try{loadGLBs()}catch(e){}
- const old=g=>{if(g&&g.sys)for(const s of g.sys)if(!s.pl){genBodies(s);if(s.visited)s.pl[s.fb].v=1;s.missions=null}if(g&&g.pos==null&&g.sys)g.pos=g.sys[g.cur].fb};G=(d&&d.G&&d.G.v==1)?d.G:load();old(G);const fresh=!G;if(!G)newGame(0);YFA=G.fa||0;if(G.sel==null)G.sel=G.cur;G.sys.forEach(s=>{if(s.z==null)s.z=Math.round(R(-130,130))});if(!FORM[G.form])G.form='line';migrate();YFA=G.fa;renderAll();if(fresh)sidePick(false);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawMap)}
+ const old=g=>{if(g&&g.sys)for(const s of g.sys)if(!s.pl){genBodies(s);if(s.visited)s.pl[s.fb].v=1;s.missions=null}if(g&&g.pos==null&&g.sys)g.pos=g.sys[g.cur].fb};G=(d&&d.G&&d.G.v==1)?d.G:load();old(G);const fresh=!G;if(!G)newGame(0);YFA=G.fa||0;if(G.sel==null)G.sel=G.cur;G.sys.forEach(s=>{if(s.z==null)s.z=Math.round(R(-130,130))});if(!FORM[G.form])G.form='line';migrate();YFA=G.fa;renderAll();if(fresh)sidePick(false);else tutLoad();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawMap)}
 if(typeof window!=='undefined'){window.claude?.hot?.snapshot?.(()=>({G}));
  window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{})}
 </script>
