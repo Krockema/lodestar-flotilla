@@ -11,6 +11,19 @@ galaxy, run missions, fit out a small flotilla and fight in 3D.
 | Iskari (living ships) | Grows over time | Bring the seed ship alive to The Cradle |
 | Foundry (machines) | Assimilated from enemies | Assimilate 50 crew, then beat the coalition |
 
+## Bases
+
+Clear a raider den or outpost, or take a belt, a colony or a resolved anomaly from
+the raiders, and claim it with research data. Three bases at most. Mining bases make
+hulls and repairs cheaper, research bases have an extra module slot, colonies give
+crew, fortresses quieten the neighbourhood. Attacks are announced days ahead. A base
+nobody defends goes dark until you take it back. The later research steps need a
+laboratory at a base of your own.
+
+Stations are real targets in battle: a core, a shield generator and modules that can
+be shot off. Their layout is the table `STL`, their numbers are `BAL.base`, and
+`stationPart()` draws the placeholder parts.
+
 ## Run it
 
 The game needs a web server, because it loads the ship models as files:
@@ -50,6 +63,7 @@ With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
     npm start        # in a second terminal
     npm test         # plays all three endings
     npm run test:bot # random clicking
+    node tests/bases.js        # claim, defend, lose and retake bases (add `phone` for a small screen)
     node tests/balance.js      # win rate, losses, length and enemies per campaign stage
     node tests/campaign.js 0 3 # whole campaigns with a simple bot (0 Concord, 2 Iskari, 3 Foundry). Ends with a money book: income, spending and what held the next ship back
     node tests/forecast.js     # is the win forecast honest?
