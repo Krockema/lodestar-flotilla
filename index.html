@@ -301,8 +301,8 @@ const BAL={
  /* Rule of thumb: 3% more k costs about 8 points of win rate near an even fight. */
  /* k: enemy strength against yours. lo, hi: never outside these shares of what your fleet can field. min: never weaker than this. */
  kind:{start:{k:.96,lo:.7,hi:1.02},ambush:{k:.99,lo:.75,hi:1.05},hidden:{k:.92,lo:.75,hi:1.03},trap:{k:.92,lo:.75,hi:1.03},wait:{k:.92,lo:.75,hi:1.03},bounty:{k:.99,lo:.78,hi:1.12},
-  raid:{k:.9,lo:.72,hi:1},claim:{k:.88,lo:.72,hi:.98},outpost:{k:1.02,lo:.8,hi:1.12},den:{k:1.03,lo:.85,hi:1.2},union:{k:.92,lo:.8,hi:1},lair:{k:1.05,lo:.9,hi:1.2,min:28},cradle:{k:1.11,lo:.9,hi:1.24,min:28},converge:{k:1.2,lo:.9,hi:1.3,min:28}},
- assault:[.92,1,1,1.03],    /* attacks on dens, outposts and strongholds: how strong your fleet counts, by side. The Concord is weaker at breaking a place than in open space */
+  raid:{k:.9,lo:.72,hi:1},claim:{k:.88,lo:.72,hi:.98},outpost:{k:1.02,lo:.8,hi:1.12},den:{k:1.03,lo:.85,hi:1.2},union:{k:.92,lo:.8,hi:1},lair:{k:1.16,lo:.9,hi:1.34,min:28},cradle:{k:1.19,lo:.9,hi:1.34,min:28},converge:{k:1.2,lo:.9,hi:1.3,min:28}},
+ assault:[.96,1,1,1.01],    /* attacks on dens, outposts and strongholds: how strong your fleet counts, by side. The Concord is weaker at breaking a place than in open space */
  side:[.95,1,1.02,.96],      /* how strong your fleet counts everywhere else, by side */
  startDays:20,            /* until this day, and at most two jumps out, ordinary fights and bounties use the 'start' row */
  ease:.7,easeDays:40,     /* after losing the fleet: enemies start at 70% and climb back over 40 days; ambushes are half as likely */
@@ -321,6 +321,7 @@ const BAL={
  /* what each hull is worth beyond its guns and hull, by side (0 Concord, 1 raiders, 2 Iskari, 3 Foundry). Fitted to 1500 fights; power() uses it */
  hull:[{int:.87,lmp:.9,drv:1.06,brk:1.25,lng:1.5,lod:1.42,drd:1},{int:.78,frg:.95,sci:1.3,dst:.87,art:.84,car:.85,cmd:1.3},{int:1.03,frg:.85,sci:1.41,dst:1.08,art:.95,car:.93,cmd:1.08},{int:.92,frg:1.03,sci:1.38,dst:1.05,art:.95,car:.93,cmd:1.38}],
  arms:[1.02,1,1.02,.94],  /* the same for an enemy's one-sided guns (see armsOf), by side */
+ beams:1.12,              /* the same for a Concord enemy with energy weapons: they hurt the Iskari, who live by their shields, more than their strength says */
  odds:12,                 /* how fast the win chance turns with the strength ratio (risk labels) */
  armour:.2,               /* armour upgrade, per level: extra hull, as a share of the hull */
  shield:.19,              /* shield upgrade, per level: extra shield, also as a share of the hull, so it is worth the same to every side */
@@ -426,7 +427,7 @@ function randFit(c,depth,boss,fa,pf){const S=slotsOf(c,fa),K=armsOf(fa||0,pf),B=
   if(m&&MD[m].pw>left)m=Object.keys(MD).filter(q=>OK(q,sl)&&MD[q].pw<=left).sort((a,b)=>PL.includes(b)-PL.includes(a))[0]||null;if(sl.t=='d'&&depth<2&&Math.random()<.4)m=null;out.push(m||null);if(m)left-=MD[m].pw});return out}
 /* An enemy fleet of the given strength (in power() units): a fleet type for that side and depth, hulls to match, then small upgrades or battle damage until the strength fits. */
 function genEnemy(budget,depth,boss,fa,most,pf){fa=boss||fa==null?1:fa;const lvl=boss?2:Math.min(2,Math.floor(depth/3)),mx=most||(boss?6:depth>=5||budget>30?8:depth>=3||budget>18?7:budget>10?6:5),tiny=!boss&&budget<4,mn=boss?3:depth>=2&&budget>7?3:2,T=FLT[fa]||FLT[1],far=Math.max(depth,budget/6),doc=tiny?'wolf':pick(boss?['gun','mixed','carrier','siege']:(o=>o.some(k=>!(T[k].to<budget))?o.filter(k=>!(T[k].to<budget)):o.slice(-2))((a=>{const q=a.filter(k=>power([{cls:T[k].core[0],fa,sp:0}])<budget*.75);return q.length?q:a.slice(0,1)})(Object.keys(T).filter(k=>T[k].from<=far)))),D=tiny?{w:{int:1},core:['int','int']}:T[doc];
- const mk=c=>{const el=Object.keys(ELT).find(k=>ELT[k].cls==c&&ELT[k].fa==fa&&Math.random()<(ELT[k].in[doc]||ELT[k].p)),E=el&&ELT[el],s={cls:c,fa,name:FAC[fa].n+' '+(E?E.n:CL[c].n),hp:null,sp:depth>=2||boss?1:0,fit:c=='drd'?STOCK.drd.map(m=>rearm(m,armsOf(fa,pf))):E?E.fit.slice():randFit(c,depth,boss,fa,pf),up:{w:lvl,a:lvl,s:lvl,e:0},xp:0,ak:BAL.arms[fa],doc:boss?'drd':doc};
+ const mk=c=>{const el=Object.keys(ELT).find(k=>ELT[k].cls==c&&ELT[k].fa==fa&&Math.random()<(ELT[k].in[doc]||ELT[k].p)),E=el&&ELT[el],s={cls:c,fa,name:FAC[fa].n+' '+(E?E.n:CL[c].n),hp:null,sp:depth>=2||boss?1:0,fit:c=='drd'?STOCK.drd.map(m=>rearm(m,armsOf(fa,pf))):E?E.fit.slice():randFit(c,depth,boss,fa,pf),up:{w:lvl,a:lvl,s:lvl,e:0},xp:0,ak:fa==0&&armsOf(fa,pf)=='nrg'?BAL.beams:BAL.arms[fa],doc:boss?'drd':doc};
   if(E){s.el=el;if(E.role)s.role=E.role;if(E.xp)s.xp=E.xp;for(const k in E.up||{})s.up[k]=Math.min(3,s.up[k]+E.up[k]);if(E.hp)s.hp=Math.round(stats(s).maxHp*E.hp)}return s};
  const P=s=>power([s]),out=[];let left=budget;const add=s=>{out.push(s);left-=P(s)};if(boss)add(mk('drd'));
  const cheap=Math.min(...Object.keys(D.w).map(c=>P({cls:c,fa,sp:0})));
@@ -1039,13 +1040,13 @@ function tickRaid(){const K=BAL.base,L=bases().filter(lit);if(G.end)return void(
  /* an attack picks any working base, a fortress keeps its neighbours quieter */
  const forts=L.filter(b=>b.bs.t=='fort'),W=L.map(b=>forts.some(f=>f!==b&&hops(f.id,b.id)<=2)?K.near:1);let x=Math.random()*W.reduce((a,b)=>a+b,0),j=0;while(j<L.length-1&&(x-=W[j])>0)j++;
  const s=L[j],lead=Math.max(K.lead,wayDays(s)+K.spare),fa=owner(s);G.raid={s:s.id,d:G.day+lead,fa};log(`<span class="red">${FAC[fa].pl} will attack ${baseN(s)}</span> on day ${G.raid.d}.`);
- dialog('Attack announced',`<p>${ic('warn','red')} ${FAC[fa].pl} are gathering for an attack on your <b>${baseN(s)}</b>. They will be there in <b class="red">${lead} days</b>, on day ${G.raid.d}.</p><p>Be there with your fleet by then, and the station fights beside you. If nobody is home, the base is lost until you take it back.</p><p class="dim">${wayDays(s)?`You are ${wayDays(s)} days away.`:'You are there already.'}</p>`,[{t:'Later'},{t:'Show it',p:1,fn:()=>ACT.plot(s.id)}])}
+ dialog('Attack announced',`<p>${ic('warn','red')} ${FAC[fa].pl} are gathering for an attack on your <b>${baseN(s)}</b>. They will be there in <b class="red">${lead} days</b>, on day ${G.raid.d}.</p><p>${FAC[fa].pl} mostly fire <b class="red">${FIRE[armsOf(fa)].n}</b>. Best defence: ${ic(FIRE[armsOf(fa)].i,'mint')} <b class="mint">${FIRE[armsOf(fa)].u}</b>.</p><p>Be there with your fleet by then, and the station fights beside you. If nobody is home, the base is lost until you take it back.</p><p class="dim">${wayDays(s)?`You are ${wayDays(s)} days away.`:'You are there already.'}</p>`,[{t:'Later'},{t:'Show it',p:1,fn:()=>ACT.plot(s.id)}])}
 const raidFoes=(s,fa)=>{const own=fleetStr()+BAL.base.ownIn*baseStr(s),weak=bases().some(b=>b!==s&&lit(b)&&b.bs.t=='fort'&&hops(b.id,s.id)<=2)?BAL.base.weak:1;return genEnemy(foePow('raid',s.depth,cday(),own,easeK())*weak,s.depth,false,fa)};
 function defend(s,q){const e=raidFoes(s,q.fa),go=()=>{nextRaid();startBattle(e,{title:'Defence of '+baseN(s),base:s,noPay:1,onWin:()=>renderAll(),
   tally:(B,L,res)=>{const off=shotOff(B,s,0),core=B.u.find(u=>u.cls=='stc'&&!u.side);if(res!='win'){s.bs.dark=true;s.bs.fa=q.fa;s.bs.e=null;L.push(`<span class="red">${baseN(s)} is lost.</span> Its modules go dark until you take it back.`);log(`<span class="red">${baseN(s)} fell.</span>`);return}
    if(core&&!core.alive){s.bs.off=G.day+BAL.base.down;L.push(`<span class="amb">The station's core was knocked out.</span> The base works again in ${BAL.base.down} days.`)}else L.push(`<span class="mint">${baseN(s)} holds.</span>`);
    if(off.length)L.push(`<span class="red">Shot off:</span> ${off.join(', ')}. Mend them at the base.`);log(`${baseN(s)} defended.`)}})};
- dialog('The attack is here',`<p>${FAC[q.fa].pl} have reached your <b>${baseN(s)}</b>. The station fights beside you.</p>${ships(e)} ${riskTag(e)}${vs(e,baseParts(s))}<p class="dim">Defending pays nothing, but if you give up the base, you have to take it back.</p>`,[{t:'Give it up',d:1,fn:()=>{loseBase(s,q,1);renderAll()}},{t:'Defend',p:1,fn:go}])}
+ dialog('The attack is here',`<p>${FAC[q.fa].pl} have reached your <b>${baseN(s)}</b>. The station fights beside you.</p>${ships(e)} ${riskTag(e,baseParts(s))}${vs(e,baseParts(s))}<p class="dim">Defending pays nothing, but if you give up the base, you have to take it back.</p>`,[{t:'Give it up',d:1,fn:()=>{loseBase(s,q,1);renderAll()}},{t:'Defend',p:1,fn:go}])}
 function loseBase(s,q,quiet){s.bs.dark=true;s.bs.fa=q.fa;s.bs.e=null;nextRaid();log(`<span class="red">${baseN(s)} fell</span> to ${FAC[q.fa].pl}.`);if(!quiet)dialog('Base lost',`<p>Nobody was there to defend your <b>${baseN(s)}</b>. ${FAC[q.fa].pl} hold it now.</p><p>Its modules are dark until you fly there and take it back. Finished research stays yours.</p>`,[{t:'Continue',p:1}])}
 /* Take a lost base back: its own station is the enemy now. */
 function retake(){const s=cur(),b=s.bs;if(!b||!b.dark||b.p!=G.pos)return;const e=b.e||(b.e=foesAt('claim',s,b.fa,b.t,b.m.map(m=>m&&!m.off?m.k:null),baseN(s)));
@@ -2671,8 +2672,9 @@ function rollEncounter(s,first){if(G.fa==3&&!G.end&&s.type!='base'&&alarm()>=100
  const hot=(G.seed?1.6:1)*preyK()*watchK(s);if(G.missions.some(m=>m.type=='escort'&&m.to==s.id))return{enemy:foesAt('ambush',s),why:FAC[owner(s)].pl+' were waiting for the freighter.'};
  if(!['base','den','lair'].includes(s.type)&&!(baseAt(s,s.fb)&&lit(s))&&G.day>3){const p=Math.min(.5,first?.14+.05*s.depth:.07+.03*s.depth);if(Math.random()<p*hot)return{enemy:foesAt('ambush',s),why:G.seed?FAC[owner(s)].pl+' have smelled the seed.':FAC[owner(s)].pl+' drop out of the dark.'}}return null}
 /* Rough win chance on autopilot with specials, from strength alone. The battle screen simulates the real thing. */
-const winGuess=e=>1/(1+Math.pow(power(e)/Math.max(.1,power(G.fleet)),BAL.odds));
-function riskTag(e){const w=winGuess(e);return `<span class="tag ${w>.8?'g':w>.42?'a':'h'}" title="From strength alone. Good orders can beat a stronger fleet">${w>.8?'Low risk':w>.42?'Even fight':'High risk'}</span>`}
+/* add: your own station's parts, when it fights beside you */
+const winGuess=(e,add)=>1/(1+Math.pow(power(e)/Math.max(.1,power(G.fleet)+(add?power(add.filter(s=>s.cls=='stc')):0)),BAL.odds));
+function riskTag(e,add){const w=winGuess(e,add);return `<span class="tag ${w>.8?'g':w>.42?'a':'h'}" title="From strength alone. Good orders can beat a stronger fleet">${w>.8?'Low risk':w>.42?'Even fight':'High risk'}</span>`}
 /* ---------- chart: a 3D star chart drawn on a 2D canvas with its own orbit camera ---------- */
 const MC={p:[500,320,0],o:[0,0],d:0,az:0,el:.62,zoom:1,view:'map',back:0};let MP={};
 /* The chart rotates and zooms around the selected system. MC.p is that pivot; MC.o keeps it at the same place on screen (in chart units) and MC.d at the same depth, so changing the selection never makes the view jump. */

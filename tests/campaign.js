@@ -1,8 +1,8 @@
 /* Plays whole campaigns with the game's own rules and a simple, sensible bot, to check the economy, the crew and the comeback.
-   node tests/campaign.js [race 0|2|3] [campaigns] [root]   race 0 Concord, 2 Iskari, 3 Foundry. SEED=n for another set. LOG=1 prints every fight. SECS caps the run, DAYS a campaign (260). BASES=0 claims no bases. UPS=was picks the ship upgrades it buys: w weapons, a armour, s shields, e engines. JSON=1 prints the raw fights, to add up several runs. ORDERS=1 focuses fire like a decent player, otherwise the fleet fights on autopilot with specials. */
+   node tests/campaign.js [race 0|2|3] [campaigns] [root]   race 0 Concord, 2 Iskari, 3 Foundry. SEED=n for another set. LOG=1 prints every fight. SECS caps the run, DAYS a campaign (260). BASES=0 claims no bases. UPS=was picks the ship upgrades it buys: w weapons, a armour, s shields, e engines. TWEAK='BAL.base.claim=[1,2,3]' tries other numbers. JSON=1 prints the raw fights, to add up several runs. ORDERS=1 focuses fire like a decent player, otherwise the fleet fights on autopilot with specials. */
 const [,,FA=0,N=3,ROOT]=process.argv,run=require('./headless.js')(ROOT);
 (()=>{const out=run(`(()=>{let sd=${+process.env.SEED||1}*7919+${+FA}*104729;Math.random=()=>{sd|=0;sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-const BS=typeof tickRaid=='function'&&${+(process.env.BASES||1)};renderAll=renderAll2=renderBtCtl=drawMap=()=>{if(G)tickCrew()};save=()=>{};
+const BS=typeof tickRaid=='function'&&${+(process.env.BASES||1)};${process.env.TWEAK||''};renderAll=renderAll2=renderBtCtl=drawMap=()=>{if(G)tickCrew()};save=()=>{};
 /* The money book: every change of G.cr is filed under what caused it. */
 let L={},poor={},steps={};const book=(o,k,key)=>{const f=o[k];o[k]=function(...a){const c=G.cr,r=f.apply(o,a),d=G.cr-c;if(d)L[key]=(L[key]||0)+d;return r}};
 const UPS='${process.env.UPS||'was'}'.split(''),LOG=${+process.env.LOG||0},T0=Date.now(),SECS=${+process.env.SECS||55}*1e3,FAR=${+FA},all=[];let C;
@@ -11,10 +11,10 @@ dialog=(t,b,B)=>{if(t=='The attack is here')return B.find(x=>x.t=='Defend').fn()
  if(f&&ev){const w=t=='Contact'&&CON?est(CON):.6;C.met++;if(w<.45){C.ev++;return ev.fn()}return f.fn()}if(go){return}const c=B.find(x=>x.t=='Continue');c&&c.fn&&c.fn()};
 const ORD=${+process.env.ORDERS||0},orders=B=>{const m=B.u.filter(u=>u.alive&&!u.side&&u.cls!='ftr'&&!ESC(u.cls)),e=B.u.filter(u=>u.alive&&u.side&&u.cls!='ftr');if(!m.length||!e.length)return;const c=centroid(m),t=e.find(u=>u.id==B.tgtF)||e.sort((a,b)=>(a.hp+a.sh+dist(a,c)*.5)-(b.hp+b.sh+dist(b,c)*.5))[0];B.tgtF=t.id;for(const u of m)if(u.cls!='brk')u.foc=t.id};let CON=null;const con0=contact;contact=(e,w,f)=>{CON=e;con0(e,w,f)};
 startBattle=(enemy,ctx)=>{CON=enemy;const mine=G.fleet.slice();if(G.missions.some(m=>m.type=='escort'))mine.push({id:'frt',cls:'frt',name:'Freighter',hp:null});if(G.seed)mine.push(seedShip());if(ctx.base)mine.push(...baseParts(ctx.base));
- const n0=G.fleet.length,p0=power(mine),pe=power(enemy),g=est(enemy),FI=ctx.field===undefined&&typeof rockField=='function'?rockField():ctx.field,B=mkBattle(mine,enemy,'line','line',FI);B.auto=1;let k=0;const S=s=>B.u.filter(u=>u.alive&&u.side==s&&u.cls!='ftr'&&!ESC(u.cls)).reduce((a,u)=>a+CL[u.cls].mass*(.25+.75*u.hp/u.maxHp),0),a0=S(0),b0=S(1);
+ const n0=G.fleet.length,pre={cp:G.fleet.map(s=>s.cls).sort().join(' '),ul:G.fleet.reduce((a,s)=>a+s.up.w+s.up.a+s.up.s+s.up.e,0)/n0,hp:G.fleet.reduce((a,s)=>a+(s.hp==null?1:s.hp/stats(s).maxHp),0)/n0,rs:{...G.res}},p0=power(mine),pe=power(enemy),g=est(enemy),FI=ctx.field===undefined&&typeof rockField=='function'?rockField():ctx.field,B=mkBattle(mine,enemy,'line','line',FI);B.auto=1;let k=0;const S=s=>B.u.filter(u=>u.alive&&u.side==s&&u.cls!='ftr'&&!ESC(u.cls)).reduce((a,u)=>a+CL[u.cls].mass*(.25+.75*u.hp/u.maxHp),0),a0=S(0),b0=S(1);
  while(!B.over&&B.t<400){step(B,.1);if(ORD&&k%5==0)orders(B);if(k++%10==9&&B.retreat<0&&B.t>10&&!ctx.final&&S(0)/a0<.55*S(1)/b0)if(typeof canRetreat=='function'?canRetreat():G.prev!=null)B.retreat=6}
  if(!B.over)B.over='retreat';
- BT={mine,enemy,ctx,B,done:true,phase:'fight'};finishBattle();const lost=n0-(B.over=='lose'?0:G.fleet.length),r={d:G.day,dep:cur().depth,t:B.t,n:enemy.length,m:n0,w:B.over,lost,p0,pe,g,ti:ctx.title,fk:typeof fire=='function'?fire(enemy):null,st:enemy.some(s=>s.cls=='stc'),own:!!ctx.base,wipe:!G.fleet.length,rk:!!FI};C.f.push(r);if(r.wipe)C.wd=G.day,C.wp=C.peak;
+ BT={mine,enemy,ctx,B,done:true,phase:'fight'};finishBattle();const lost=n0-(B.over=='lose'?0:G.fleet.length),r={d:G.day,dep:cur().depth,t:B.t,n:enemy.length,m:n0,w:B.over,lost,p0,pe,g,ti:ctx.title,fk:typeof fire=='function'?fire(enemy):null,st:enemy.some(s=>s.cls=='stc'),own:!!ctx.base,...pre,wipe:!G.fleet.length,rk:!!FI};C.f.push(r);if(r.wipe)C.wd=G.day,C.wp=C.peak;
  if(LOG)C.log.push('D'+r.d+' d'+r.dep+' '+r.ti+' '+G.cr+'cr '+p0.toFixed(1)+'v'+pe.toFixed(1)+' ['+mine.map(s=>s.cls)+'] v ['+enemy.map(s=>s.cls)+'] '+r.w+' '+Math.round(r.t)+'s lost'+lost+(r.wipe?' WIPE':''));
  const nx=BT.next;BT=null;MODE='none';nx&&nx()};
 for(const [k,n] of [['repair','repair'],['crep','repair'],['fuel','fuel'],['cfuel','fuel'],['hire','crew'],['buy','ships'],['kit','ships'],['up','upgrades'],['fitmod','gear']])if(ACT[k])book(ACT,k,n);
@@ -22,11 +22,12 @@ for(const [k,n] of [['repair','repair'],['crep','repair'],['fuel','fuel'],['cfue
 const WANT={0:['lmp','drv','brk','lod','drv','lng','lmp'],2:['frg','frg','sci','cmd','dst','art','frg'],3:['frg','frg','sci','dst','cmd','dst','frg']}[FAR],REQ=['cmd','hullD','cmd','hullK','refit','cmd','hullA','refit','cmd','ew','ord'];
 const repair=()=>{for(const s of G.fleet.concat(dock()).sort((a,b)=>repCost(a)-repCost(b))){const c=repCost(s);if(c&&G.cr>=c)ACT.repair(s.id)}};
 const atBase=()=>{const b=cur();if(typeof relief=='function')relief();if(!b.missions||b.mday==null||G.day-b.mday>5||!b.missions.length){b.missions=genMissions(b,4);b.mday=G.day}repair();while(G.fuel<(G.cr>900?70:35)&&G.cr>=30)ACT.fuel(10);
- study();
- for(let i=0;i<8;i++){const have=G.fleet.concat(dock()).map(s=>s.cls),q=WANT.slice();for(const c of have){const j=q.indexOf(c);if(j>=0)q.splice(j,1)}for(const s of dock().slice())ACT.unbench(s.id);
-  const k=q.find(c=>!CL[c].req||G.res[CL[c].req]);if(!k)break;const o={cls:k,fa:G.fa};if(i==0){poor.visits=(poor.visits||0)+1}if(G.fa==0)while(crewOf(G.fleet)+needOf(o)>G.ppl&&G.ppl<cap()&&recruits(b)&&G.cr>=HIRE)ACT.hire(1);const price=typeof kitCost=='function'?yCost(k)+kitCost(k,G.fa):CL[k].cost;if(crewNo(G.fleet.concat(o))){poor.crew=(poor.crew||0)+1;break}if(G.cr<price+80){poor.money=(poor.money||0)+1;break}ACT.buy(k)}
- for(let i=0;i<30;i++){const m=1+(G.res.refit||0),L=[];for(const s of G.fleet)for(const x of UPS)if(s.up[x]<m&&upCost(s,x)<=G.cr-150)L.push([upCost(s,x),s.id+':'+x]);if(!L.length)break;L.sort((a,b)=>a[0]-b[0]);ACT.up(L[0][1])}
+ study();shop(b);
  repair();MODE='base';pickMis(b.missions)};
+/* Buy the next ships and upgrades, at a starbase or at an own base with a shipyard. */
+const shop=b=>{for(let i=0;i<8;i++){const have=G.fleet.concat(dock()).map(s=>s.cls),q=WANT.slice();for(const c of have){const j=q.indexOf(c);if(j>=0)q.splice(j,1)}for(const s of dock().slice())ACT.unbench(s.id);
+  const k=q.find(c=>!CL[c].req||G.res[CL[c].req]);if(!k)break;const o={cls:k,fa:G.fa};if(i==0){poor.visits=(poor.visits||0)+1}if(G.fa==0)while(crewOf(G.fleet)+needOf(o)>G.ppl&&G.ppl<cap()&&recruits(b)&&G.cr>=HIRE&&(typeof canHire!='function'||canHire()))ACT.hire(1);const price=typeof kitCost=='function'?yCost(k)+kitCost(k,G.fa):CL[k].cost;if(crewNo(G.fleet.concat(o))){poor.crew=(poor.crew||0)+1;break}if(G.cr<price+80){poor.money=(poor.money||0)+1;break}ACT.buy(k)}
+ for(let i=0;i<30;i++){const m=1+(G.res.refit||0),L=[];for(const s of G.fleet)for(const x of UPS)if(s.up[x]<m&&upCost(s,x)<=G.cr-150)L.push([upCost(s,x),s.id+':'+x]);if(!L.length)break;L.sort((a,b)=>a[0]-b[0]);ACT.up(L[0][1])}};
 const pickMis=L=>{for(const m of L.filter(m=>m.type!='courier'&&(m.type!='survey'||has('sci'))&&(!m.enemy||est(m.enemy)>=.5)&&(m.type!='escort'||power(G.fleet)>9)).sort((a,b)=>b.pay/(b.hops+1)-a.pay/(a.hops+1)))if(G.missions.length<3&&!(m.type=='escort'&&G.missions.some(x=>x.type=='escort')))ACT.take(m.id)};
 const jump=id=>{const a=cur(),b=sys(id),c=jumpCost(a,b);if(G.fuel<c.fuel){ACT.beacon();return}if(b.fore&&b.fore.day!=G.day)b.fore=null;G.fuel-=c.fuel;G.day+=c.days;G.prev=a.id;G.cur=id;G.sel=id;MODE='none';arrive();tickCrew()};
 const go=id=>{if(G.cur==id)return true;const r=route(G.cur,id);if(!r){return false}jump(r.path[0]);return true};
@@ -38,7 +39,7 @@ const LOD0=['lab','yard','guns','depot','patrol'],fitBase=s=>{for(const [i,m] of
 const study=()=>{for(let i=0;i<12;i++){const k=REQ.find((k,i)=>(G.res[k]||0)<REQ.slice(0,i+1).filter(x=>x==k).length&&(typeof needLab!='function'||!needLab(k)));if(!k||G.data<(typeof rCost=='function'?rCost(k):RS[k].cost(G.res[k]||0)))break;ACT.research(k)}};
 const baseTurn=av=>{const s=cur();if(G.raid==null&&G.raidD!=null||G.raid){const had=bases().filter(lit).length;tickRaid();if(G.raid&&!C.rs){C.rs=G.raid;C.raids++}if(!G.raid)C.rs=null;if(bases().filter(lit).length<had)C.fell++;if(cur()!==s||!G.fleet.length)return true}
  const q=G.raid&&sys(G.raid.s),ow=ownBase();if(q){const n=G.raid.d-G.day,w=wayDays(q);if(ow==q){fitBase(q);repair();ACT.waitraid();C.def++;return true}if(w<=n&&w>=n-6&&av>.6&&G.fuel>10){if(q.id==G.cur){fly(q.bs.p);return true}if(route(G.cur,q.id))return go(q.id)}}
- if(ow&&C.fd!=G.cur+'.'+G.day){C.fd=G.cur+'.'+G.day;fitBase(ow);repair()}
+ if(ow&&C.fd!=G.cur+'.'+G.day){C.fd=G.cur+'.'+G.day;fitBase(ow);repair();if(modOn(ow,'yard')){shop(ow);repair()}}
  if(s.bs&&s.bs.dark&&av>.85&&strong()){if(G.pos!=s.bs.p){fly(s.bs.p);return true}const e0=s.bs.dark;retake();if(!s.bs.dark)C.re++;return true}
  if(siteOf(s,G.pos)&&!claimNo()&&(G.res.cmd||0)>=2&&av>.85&&G.fleet.length>=3&&!s.cl){C.cl=null;claim();const b=C.cl&&C.cl.find(x=>x.p);if(b&&(!s.cl||est(s.cl.e)>=.5)){const k=bases().length;b.fn();if(bases().length>k){C.bases++;if(C.b1==null)C.b1=G.day;fitBase(s)}}MODE='none';return true}
  return false};
@@ -46,7 +47,7 @@ const turn=()=>{const s=cur(),av=G.fleet.reduce((a,x)=>a+x.hp/stats(x).maxHp,0)/
  if(BS&&!(!G.end&&strong()&&av>.85&&(G.fa==2?G.seed||G.ppl>=SEEDCREW&&G.day>=(G.seedDay||0):(G.res.cmd||0)>=3&&(G.fa==0||G.asm>=ASM)))&&baseTurn(av))return;
  if(s.type=='base'&&!atF()&&!G.missions.some(m=>m.to==s.id)){return fly(s.fb)}if(s.type=='base'&&atF()&&C.bd!=G.day){C.bd=G.day;atBase();return}
  if(s.type=='base'&&atF()&&(av<.6)){for(let i=0;i<2;i++)G.fleet.forEach(f=>{const m=stats(f).maxHp;f.hp=Math.min(m,f.hp+Math.ceil(m*.05))});G.day+=2;tickCrew();C.idle+=2;C.bd=-1;return}
- if((av<.6||G.fuel<8)&&s.type!='base'){const o=mend();if(o&&G.fuel>=8&&hops(G.cur,o.id)<hops(G.cur,b.id)){if(o.id!=G.cur){if(go(o.id))return}else if(G.pos!=o.bs.p)return fly(o.bs.p);else{fitBase(o);const c0=G.cr;repair();if(G.cr<c0)return}}if(!go(b.id))jump(s.links.find(l=>sys(l).visited)||s.links[0]);return}
+ if((av<.6||G.fuel<8)&&s.type!='base'){const o=mend();if(o&&G.fuel>=8&&hops(G.cur,o.id)<hops(G.cur,b.id)){if(o.id!=G.cur){if(go(o.id))return}else if(G.pos!=o.bs.p)return fly(o.bs.p);else{fitBase(o);const c0=G.cr;repair();if(modOn(o,'yard'))shop(o);if(G.cr<c0)return}}if(!go(b.id))jump(s.links.find(l=>sys(l).visited)||s.links[0]);return}
  if(!G.end&&strong()&&av>.85){const goalT=G.fa==0?G.sys.find(s=>s.type=='lair'):G.fa==2?cradle():null;
   if(G.fa==3&&G.asm>=ASM&&(G.res.cmd||0)>=3&&s.type=='base'){C.tries++;return ACT.converge()}
   if(G.fa==2&&!G.seed&&G.ppl>=SEEDCREW&&G.day>=(G.seedDay||0)){if(G.cur==0){ACT.wake();return}return go(0)}
