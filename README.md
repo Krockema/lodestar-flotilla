@@ -11,6 +11,19 @@ galaxy, run missions, fit out a small flotilla and fight in 3D.
 | Iskari (living ships) | Grows over time | Bring the seed ship alive to The Cradle |
 | Foundry (machines) | Assimilated from enemies | Assimilate 50 crew, then beat the coalition |
 
+## Bases
+
+Clear a raider den or outpost, or take a belt, a colony or a resolved anomaly from
+the raiders, and claim it with research data. Three bases at most. Mining bases make
+hulls and repairs cheaper, research bases have an extra module slot, colonies give
+crew, fortresses quieten the neighbourhood. Attacks are announced days ahead. A base
+nobody defends goes dark until you take it back. The later research steps need a
+laboratory at a base of your own.
+
+Stations are real targets in battle: a core, a shield generator and modules that can
+be shot off. Their layout is the table `STL`, their numbers are `BAL.base`, and
+`crownPart()` draws the parts from `models/s_*.json`; `stationPart()` shows simple shapes until those files are loaded.
+
 ## Run it
 
 The game needs a web server, because it loads the ship models as files:
@@ -27,6 +40,7 @@ connection. Progress is saved in the browser.
 - `sounds/`: the effects pack, how it is mixed, and where every recording comes from
 - `ships/foundry/`: the Foundry fleet (prefix `f_`), generated with Python and numpy:
   `python3 ships/foundry/fleet.py models`
+- `ships/stations.py`: the stations in the Crown style (prefix `s_`), one file per part: `python3 ships/stations.py models`
 - `ships/raiders.py`: the Raider fleet, night hunters (prefix `r_`): `python3 ships/raiders.py models`
 - `ships/`: Sculta sources for those models. Prefix `p_` Concord, `r_` Raiders,
   `i_` Iskari, `f_` Foundry
@@ -50,9 +64,11 @@ With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
     npm start        # in a second terminal
     npm test         # plays all three endings
     npm run test:bot # random clicking
+    node tests/bases.js        # claim, defend, lose and retake bases (add `phone` for a small screen)
     node tests/tutorial.js     # plays the tutorial on a desktop and a phone screen, and skips it
     node tests/settings.js     # range and reactor settings stay with their ship
     node tests/balance.js      # win rate, losses, length and enemies per campaign stage
+    node tests/upgrades.js 2   # is every ship upgrade worth the same? (2 = levels)
     node tests/campaign.js 0 3 # whole campaigns with a simple bot (0 Concord, 2 Iskari, 3 Foundry). Ends with a money book: income, spending and what held the next ship back
     node tests/forecast.js     # is the win forecast honest?
 
