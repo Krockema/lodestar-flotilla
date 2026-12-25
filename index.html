@@ -449,6 +449,7 @@ function slots(ships,form,H){if(form=='custom')return slots(ships,'line',H).map(
  else{row(lead,240,sp(lead.length));row(res,150,80,80);row(K,70,sp(K.length))}
  return out}
 function deploy(B,ships,side,form){for(const o of slots(ships,form,B.H)){const u=addUnit(B,o.s,side,side?B.W-o.x:o.x,clamp(o.y,20,B.H-20),o.z);u.wing=o.wing||0}}
+const REAR=260; /* how far behind its fleet a science ship on Far flies */
 function mkBattle(mine,foes,form,eform,field){const B={rocks:mkRocks(field),boats:[],wav:[],u:[],shots:[],proj:[],flr:[],fx:[],msg:[],t:0,over:null,retreat:-1,W:1000,H:560,nid:1,pid:1,freightLost:false,form:[form||'line',eform||'line'],flank:[0,0],eng:[0,0],shotDown:[0,0]};deploy(B,mine,0,B.form[0]);deploy(B,foes,1,B.form[1]);rockClear(B);return B}
 /* Specials: one per ship class, one use per battle. cast = seconds of warning before it goes off, r = reach. */
 const SP={lmp:{n:'Floodlight',i:'flood',r:460,cast:.5,d:'Lights up every enemy in reach for 12 seconds: all your ships hit them 30% harder and aim better. Burns off a quarter of their shields.'},
@@ -636,6 +637,7 @@ function step(B,dt){if(B.over)return;B.t+=dt;
  const al=B.u.filter(u=>u.alive),sd=[al.filter(u=>u.side==0),al.filter(u=>u.side==1)];
  const near=(s,cls,u,r)=>sd[s].some(o=>o.alive&&K_(o.cls)==cls&&dist(o,u)<r);
  const cen=a=>{if(!a.length)return null;const c={x:0,y:0,z:0};for(const u of a){c.x+=u.x/a.length;c.y+=u.y/a.length;c.z+=u.z/a.length}return c};
+ const rear=[0,1].map(s=>sd[s].filter(k=>k.alive&&k.cls=='sci'&&(k.rngO=='far'||k.role=='far')));
  const core=[0,1].map(s=>cen(sd[s].filter(u=>CL[u.cls].back))),lineC=[0,1].map(s=>cen(sd[s].filter(u=>!CL[u.cls].back&&!CL[u.cls].small))),flk=[0,1].map(s=>sd[s].filter(u=>u.flk));
  const wear=Math.max(0,1-Math.max(0,B.t-150)/150);
  const obst=hullBalls(al).concat(B.rocks),RK=B.rocks.length>0;
@@ -671,7 +673,7 @@ function step(B,dt){if(B.over)return;B.t+=dt;
   if(!tg&&u.man&&u.man.id)tg=foes.find(f=>f.id==u.man.id)||null;
   if(!tg){let bs=1e9;for(const f of foes){const fc=CL[f.cls];let m=1;
     if(c.small&&fc.back)m=.55;else if(K_(u.cls)=='art')m=fc.small?2.2:fc.mass>=3?.7:1;
-    if(f.cls=='ftr'&&!c.small)m*=2.4;if(f.cls=='lmp')m*=.82;if(f.man)m*=f.man.k=='off'?1.5:f.man.k=='behind'?1.35:1;if(!c.small&&sd[u.side].some(a=>a!==u&&a.tgt==f.id&&a.alive&&a.cls!='ftr'))m*=.68;m*=.72+.28*(f.hp+f.sh)/(f.maxHp+f.maxSh);if(B.t<(f.lit||0))m*=.85;
+    if(f.cls=='ftr'&&!c.small)m*=2.4;if(f.cls=='lmp')m*=.82;if(f.man)m*=f.man.k=='off'?1.5:f.man.k=='behind'?1.35:1;if(!c.small&&sd[u.side].some(a=>a!==u&&a.tgt==f.id&&a.alive&&a.cls!='ftr'))m*=.68;m*=.72+.28*(f.hp+f.sh)/(f.maxHp+f.maxSh);if(B.t<(f.lit||0))m*=.85;if(rear[u.side].some(k=>k!==u&&k.id==f.tgt&&dist(k,f)<300))m*=.5; /* help the science ship at the back */
     if(c.small&&(f.flk||flk[f.side].some(k=>k.alive&&dist(k,f)<150)))m*=2.2;
     if(f.id==u.tgt)m*=.75;if(u.lb&&u.lb.has(f.id))m*=1.5;
     const sc=dist(u,f)*m;if(sc<bs){bs=sc;tg=f}}}
@@ -705,6 +707,10 @@ function step(B,dt){if(B.over)return;B.t+=dt;
    if(c.small){ /* attack run: dive in firing, break past the target, extend, come round again */
     if(u.ph!='out'){vx=dx;vy=dy;vz=dz;boost=d<u.rng?.8:1.15;if(d<Math.min(u.rng*.7,Math.max(48,ru+(SR[tg.cls]||6)+26))){u.ph='out';u.pt=R(1.5,2.3);const s=Math.random()<.5?1:-1;u.bx=dx*.75+tx*.6*s;u.by=dy*.75+ty*.6*s;u.bz=dz*.75+tz*.6*s+R(-.3,.3)}}
     else{vx=u.bx;vy=u.by;vz=u.bz;boost=1.15;u.pt-=dt;if(u.pt<=0||d>u.rng*1.35)u.ph='in'}}
+   else if(u.cls=='sci'&&O=='far'&&!u.foc){ /* told to stay back: keep the fleet between itself and the enemy, near enough to charge its shields */
+    const big=foes.filter(f=>!CL[f.cls].small),e=cen(big.length?big:foes),al=sd[u.side].filter(o=>o.alive&&o!==u&&!CL[o.cls].small),fr=al.filter(o=>!CL[o.cls].back),m=cen(fr.length?fr:al)||{x:u.x,y:u.y,z:u.z},l=dist(m,e)||1,L=al.length?REAR:400,gx=m.x+(m.x-e.x)/l*L,gy=m.y+(m.y-e.y)/l*L,gz=m.z+(m.z-e.z)/l*L,q=Math.hypot(gx-u.x,gy-u.y,gz-u.z)||1,w=Math.min(1,q/60);
+    vx=(gx-u.x)/q*w;vy=(gy-u.y)/q*w;vz=(gz-u.z)/q*w;for(const f of big){const p=dist(f,u);if(p<460){const k=(1-p/460)*2;vx+=(u.x-f.x)/p*k;vy+=(u.y-f.y)/p*k;vz+=(u.z-f.z)/p*k}}
+    boost=q>50?1.45:1;trav=q>(u.trv?60:110)}
    else if(K_(u.cls)=='art'){ /* shoot and scoot: hold still to aim, ease sideways while the main gun recharges */
     if(d>want){vx=dx;vy=dy;vz=dz;if(d>want*1.1)boost=1.45}else if(d<want*.6){vx=-dx*.5;vy=-dy*.5;vz=-dz*.5}
     if(u.ph=='scoot'){vx+=tx*.4;vy+=ty*.4;vz+=tz*.2}}
@@ -719,7 +725,7 @@ function step(B,dt){if(B.over)return;B.t+=dt;
    else if(u.cls!='ftr'&&fm=='sphere'&&!c.back&&k&&!u.foc){const q=dist(u,k);if(q>130){vx+=(k.x-u.x)/q*.5;vy+=(k.y-u.y)/q*.5;vz+=(k.z-u.z)/q*.5}}
    else if(!c.small)vz+=clamp((u.hz-u.z)/80,-1,1)*.1}
   /* target behind a rock: go round it. Orders to hold, move or hide come first. */
-  if(u.blk&&u.blkT>.5&&!c.small&&!run&&!u.pil&&!u.mv&&!u.hold&&!ESC(u.cls)&&(u.cls!='brk'||u.blkT>4)&&!(W&&!thr)&&(!M0||u.man&&u.man.k=='behind'&&u.blkT>2)){const v=roundRock(u,u.blk,dx,dy,dz,d>want*.8?.5:0);vx=v[0];vy=v[1];vz=v[2];boost=1.35;trav=1;sway=0}
+  if(u.blk&&u.blkT>.5&&!(u.cls=='sci'&&O=='far'&&!u.foc)&&!c.small&&!run&&!u.pil&&!u.mv&&!u.hold&&!ESC(u.cls)&&(u.cls!='brk'||u.blkT>4)&&!(W&&!thr)&&(!M0||u.man&&u.man.k=='behind'&&u.blkT>2)){const v=roundRock(u,u.blk,dx,dy,dz,d>want*.8?.5:0);vx=v[0];vy=v[1];vz=v[2];boost=1.35;trav=1;sway=0}
   /* allies keep a gap sized to both hulls */
   if(!u.pil)for(const o2 of sd[u.side]){if(o2===u||!o2.alive)continue;const q=dist(u,o2),m=(ru+(SR[o2.cls]||6))+(c.small||CL[o2.cls].small?40:B.t<3?25:u.man?20:75);if(q<m&&q>0){const k=(1-q/m)*(c.small?2.6:1.2);vx+=(u.x-o2.x)/q*k;vy+=(u.y-o2.y)/q*k;vz+=(u.z-o2.z)/q*k+(u.id>o2.id?.12:-.12)*k}}
   boost*=kE*(u.burn>0?1.75:1)*(u.od>0?1.7:1)*(u.emp>0?.12:1)*(u.sub.eng.o>0?.35:1)*(B.t-(u.hooked==null?-9:u.hooked)<.3?.35:1);
@@ -786,7 +792,7 @@ function step(B,dt){if(B.over)return;B.t+=dt;
       B.shots.push({x1:sx,y1:sy,z1:sz,x2:ex,y2:ey,z2:ez,life:.6,max:.6,side:u.side,hit:H.length?1:0,kind:'rail'})}
     else B.proj.push({id:B.pid++,k:M.k,side:u.side,x:sx,y:sy,z:sz,vx:M.hp?ax/l*.6+A.ux*(T.mt=='d'?-.5:.5):ax/l,vy:M.hp?ay/l*.6+A.uy*(T.mt=='d'?-.5:.5):ay/l,vz:M.hp?az/l*.6+A.uz*(T.mt=='d'?-.5:.5):az/l,spd:M.hp?M.v*.35:M.v,v:M.v,turn:M.turn||0,hp:M.hp||0,tid:M.hp?E.id:0,dmg:M.dmg*u.wm*(M.s=='L'?aimK(u):1),ty:M.ty,from:u,age:0,life:M.hp?M.rng/M.v*2.2:(MR*1.25)/M.v,lost:M.hp&&E.ecm&&Math.random()<.33})}}
   if(u.cls=='car'){u.t-=dt;if(u.t<=0){u.t=4.5;const n=al.filter(f=>f.alive&&f.par==u.id).length;if(n<4){const f=addUnit(B,{cls:'ftr',fa:u.fa,name:'Fighter',id:null,hp:null,fit:['gat'],up:{w:Math.round((u.wm-1)/.15),a:0,s:0,e:0}},u.side,u.x+u.fx*30,u.y+u.fy*30+R(-14,14),u.z+R(-10,10),u.id);f.fx=u.fx;f.fy=u.fy}}}
-  if(u.cls=='sci'){u.auxT-=dt;if(u.auxT<=0){u.auxT=3.5;let b=null,br=.97;for(const o of sd[u.side])if(o.alive&&o.maxSh>0&&o.sh/o.maxSh<br&&dist(o,u)<380){br=o.sh/o.maxSh;b=o}
+  if(u.cls=='sci'){u.auxT-=dt;if(u.auxT<=0){u.auxT=(u.rngO=='far'||u.role=='far')&&!u.foc?2:3.5;let b=null,br=.97;for(const o of sd[u.side])if(o.alive&&o.maxSh>0&&o.sh/o.maxSh<br&&dist(o,u)<380){br=o.sh/o.maxSh;b=o}
    if(b){b.sh=Math.min(b.maxSh,b.sh+8*wear+1);B.shots.push({x1:u.x,y1:u.y,z1:u.z,x2:b.x,y2:b.y,z2:b.z,life:.5,max:.5,side:2,hit:1,kind:'heal'})}}}
  }
  unstick(al,dt);if(RK)rockPush(B,al,dt);
@@ -1122,7 +1128,7 @@ const MANU={behind:{n:'Get behind',i:'behind',k:'Q',d:'Swing round the target to
 const manBtns=()=>Object.keys(MANU).map(k=>ib('man',k,MANU[k].i,MANU[k].n,MANU[k].d+' Press again to call it off. ('+MANU[k].k+')',{id:'mn'+k})).join('');
 /* Range, reactor and movement; on a phone also the camera, speed and sound, which have no room at the top. */
 function ordersHtml(){const m=members(),n=m.length,same=(f,v)=>n&&m.every(u=>f(u)==v),grp=(t,a,f,o)=>`<div class="og"><i>${t}</i><div class="seg">${o.map(([k,i,l,h])=>ib(a,k,i,l,h,{c:'sm '+(same(f,k)?'on':''),off:!n})).join('')}</div></div>`,fight=BT.phase=='fight';
- return `<div class="orders glass">${grp('Range','rng',u=>u.rngO,[['close','close','Close','Fight at half range'],['std','std','Mid','Fight inside main gun range'],['far','far','Far','Stay at maximum range']])}${grp('Reactor','pwr',u=>u.pwr,[['bal','bal','Even','Balanced'],['wpn','acn','Guns','Reload +15%, weaker shields and engines'],['shd','sh','Shield','Recharge doubled, slower guns'],['eng','spd','Speed','Speed +35%, slower guns, weaker shields']])}
+ return `<div class="orders glass">${grp('Range','rng',u=>u.rngO,[['close','close','Close','Fight at half range'],['std','std','Mid','Fight inside main gun range'],['far','far','Far','Stay at maximum range. Science ships stay behind the fleet and charge its shields faster.']])}${grp('Reactor','pwr',u=>u.pwr,[['bal','bal','Even','Balanced'],['wpn','acn','Guns','Reload +15%, weaker shields and engines'],['shd','sh','Shield','Recharge doubled, slower guns'],['eng','spd','Speed','Speed +35%, slower guns, weaker shields']])}
  ${fight?`<div class="og"><i>Move</i><div class="seg">${ib('go',null,'atk','Free','Drop every order and fight freely (G)',{c:'sm',off:!n})}${ib('hold',null,'hold','Hold','Stay here (H)',{c:'sm',off:!n})}${R3?ib('free',null,'free','Place','Tap a spot in space to send the ship there',{c:'sm '+(BT.free?'on':'')})+(BT.free?ib('alt',40,'up','','Raise the plane',{c:'sm icn'})+ib('alt',-40,'down','','Lower the plane',{c:'sm icn'}):''):''}</div></div>`:''}
  ${small()?`${fight?`<div class="og"><i>Speed</i><div class="seg">${[.5,1,3].map(v=>`<button class="btn sm ${BT.speed==v?'on':''}" data-a="speed" data-v="${v}">${v==.5?'½':v}×</button>`).join('')}</div></div>${R3?`<div class="og"><i>Camera</i><div class="seg">${ib('chase',null,'chase','Follow ship','Follow the selected ship and keep its target in sight',{c:'sm '+(BT.chase?'on':'')})}</div></div>`:''}`:''}`:''}<div class="og"><i>Sound</i><span class="sndw">${sndCtl()}</span></div></div>`}
 /* The order wheel belongs to one ship (or the squad). Several ships get a bar above the dock instead, phones always a panel. */
