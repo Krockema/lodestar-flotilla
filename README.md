@@ -24,6 +24,23 @@ Stations are real targets in battle: a core, a shield generator and modules that
 be shot off. Their layout is the table `STL`, their numbers are `BAL.base`, and
 `crownPart()` draws the parts from `models/s_*.json`; `stationPart()` shows simple shapes until those files are loaded.
 
+## Captains
+
+Three captains at most, one per ship, moved between ships at any dock. They are never
+bought: raider dens hold one prisoner, some outposts and raider stations do too, and a
+starbase offers a rescue contract now and then. If their ship is lost they are wounded
+for some days, not dead.
+
+| Captain | Gives | Costs |
+|---|---|---|
+| Ace | Fly-by and engine burn recharge faster | Weaker shield |
+| Gunner | Aims at guns, shields or engines | Steady course first, easier to hit while aiming |
+| Engineer | Mends one broken system at a time in a few seconds | The reactor stays on Even |
+| Raider | The special works twice | Each use tears off hull |
+| Warden | Enemies shoot at this ship, not at its neighbours | Slower |
+
+Numbers are `BAL.cap`, texts and suitable ships are `CPT`, `s.cpt` on a ship is its captain.
+
 ## Run it
 
 The game needs a web server, because it loads the ship models as files:
@@ -65,6 +82,8 @@ With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
     npm test         # plays all three endings
     npm run test:bot # random clicking
     node tests/bases.js        # claim, defend, lose and retake bases (add `phone` for a small screen)
+    node tests/captains-ui.js  # rescue, assign, fight with and lose captains (add `phone`)
+    node tests/captains.js all 0 # what each captain is worth on each ship, on autopilot
     node tests/rest.js         # the resting fleet: no ship touches another or the station (add `phone`)
     node tests/controls.js     # battle controls: always in reach, sound panel, order circle (add `phone 390 844`)
     node tests/tutorial.js     # plays the tutorial on a desktop and a phone screen, and skips it
