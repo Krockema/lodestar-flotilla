@@ -65,6 +65,7 @@ With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
     npm test         # plays all three endings
     npm run test:bot # random clicking
     node tests/bases.js        # claim, defend, lose and retake bases (add `phone` for a small screen)
+    node tests/tutorial.js     # plays the tutorial on a desktop and a phone screen, and skips it
     node tests/settings.js     # range and reactor settings stay with their ship
     node tests/balance.js      # win rate, losses, length and enemies per campaign stage
     node tests/campaign.js 0 3 # whole campaigns with a simple bot (0 Concord, 2 Iskari, 3 Foundry). Ends with a money book: income, spending and what held the next ship back
