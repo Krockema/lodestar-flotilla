@@ -247,7 +247,7 @@ const CL={
  art:{n:'Siege Lancer',code:'LNC',hull:290,sh:60,spd:30,ev:.05,cost:280,mass:3,back:1,w:'LSSSS',d:'S',pw:18,req:'hullA',role:'Built around one large spinal weapon. The whole ship turns to aim it. Fragile.'},
  car:{n:'Carrier',code:'CAR',hull:360,sh:80,spd:26,ev:.03,cost:380,mass:4,back:1,w:'SSSSSS',d:'MS',pw:18,req:'hullC',role:'Keeps up to four fighters in the air and replaces losses. Six light guns for close cover, still needs an escort.'},
  lmp:{n:'Lamplighter',code:'LMP',hull:155,sh:65,spd:64,ev:.25,cost:115,mass:2,w:'SSSS',d:'SS',pw:13,role:'Fast laser ship with a searchlight. Whatever its beam lights up takes 30% more damage from everyone and is easier to aim at. Enemies go for the light. Scans jumps, reads anomalies and does surveys.'},
- drv:{n:'Drover',code:'DRV',hull:240,sh:50,spd:50,ev:.12,cost:160,mass:2,w:'MSSSS',d:'SS',pw:16,role:'Cannon tug with a harpoon. Every 15 seconds it hooks an enemy within 330 and drags it out of formation, or pulls a dying friend out of the fire.'},
+ drv:{n:'Drover',code:'DRV',hull:240,sh:50,spd:50,ev:.12,cost:160,mass:2,w:'MSSSS',d:'SS',pw:16,role:'Cannon tug with a harpoon. Every 15 seconds it hooks an enemy within 330, drags it in and turns its flank to your guns, or pulls a dying friend out of the fire.'},
  brk:{n:'Breakwater',code:'BRK',hull:470,sh:110,spd:33,ev:.03,cost:230,mass:3,w:'MMSSSSSS',d:'MSS',pw:28,req:'hullD',role:'A folding wall with engines and eight rocket and missile mounts. Flies ahead of the fleet and catches 45% of every hit meant for a ship behind it.'},
  lng:{n:'Longhand',code:'LNG',hull:270,sh:60,spd:29,ev:.04,cost:310,mass:3,back:1,w:'LSSS',d:'SS',pw:17,req:'hullA',role:'One enormous gun with a ship attached. The longer it aims at the same target, the harder the gun hits: up to +70% after 6 seconds. Fragile.'},
  lod:{n:'Lodestar',code:'LOD',hull:400,sh:130,spd:32,ev:.06,cost:300,mass:4,back:1,w:'MMMSSSS',d:'MMS',pw:32,req:'hullK',role:'Flagship. Fleet link: ships within 380 reload 20% faster and aim better. Its lifeboats save the whole crew of every ship you lose, veterans included, as long as the Lodestar survives. +15% contract pay.'},
@@ -479,7 +479,7 @@ function formOK(f,ships){ships=ships.filter(s=>!STN(s.cls));const hv=ships.filte
  if(f=='sphere'&&(!k.length||!hv.length))return'needs a support ship and an escort';
  if((f=='wedge'||f=='pincer')&&hv.length<2)return'needs two escorts';return''}
 function addUnit(B,s,side,x,y,z,par){const c=CL[s.cls],fa=s.fa!=null?s.fa:side,st=stats(s),F=fitOf(s),hp=hpOf(s.cls,fa),fd=side?-1:1;
- const u={id:B.nid++,side,fa,imp:[],shb:-9,cls:s.cls,name:s.name,sid:s.id,x,y,z:z||0,hy:y,hz:z||0,fx:fd,fy:0,fz:0,hp:s.hp==null?st.maxHp:Math.min(s.hp,st.maxHp),maxHp:st.maxHp,sh:st.maxSh,maxSh:st.maxSh,reg:st.reg,spd:st.spd,rng:st.rmin,rmax:st.rmax,wm:st.wm,rk:rank(s),fit:F,t:R(.5,3),auxT:R(1,3),alive:true,life:26,par:par||0,ang:side?Math.PI:0,tgt:0,foc:0,mv:null,hold:0,hoa:0,rel:0,wing:0,role:s.role||'std',ward:s.ward==null?null:s.ward,hx:x,vx:0,vy:0,vz:0,ph:'in',pt:0,bx:0,by:0,bz:0,rngO:'std',man:null,manCd:0,tr:0,rcg:0,dps:st.dps,pwr:'bal',mhold:0,burn:0,burnCd:0,spR:SP[s.cls]&&s.sp!==0?1:0,cast:0,emp:0,od:0,bul:0,flrCd:0,hitT:-9,hullT:-9,ecm:F.includes('ecm')?1:0,rep:F.includes('rep')?1:0,flk:F.includes('flk')?1:0,sub:{eng:{h:1,o:0},shd:{h:1,o:0}},oa:(()=>{const q=Math.random()<.5?1:-1,a=R(-.5,.5),b=R(-.5,.5),l=Math.hypot(a,b,1);return[a/l*q,b/l*q,q/l]})()};
+ const u={id:B.nid++,side,fa,imp:[],shb:-9,cls:s.cls,name:s.name,sid:s.id,x,y,z:z||0,hy:y,hz:z||0,fx:fd,fy:0,fz:0,hp:s.hp==null?st.maxHp:Math.min(s.hp,st.maxHp),maxHp:st.maxHp,sh:st.maxSh,maxSh:st.maxSh,reg:st.reg,spd:st.spd,rng:st.rmin,rmax:st.rmax,wm:st.wm,rk:rank(s),fit:F,t:R(.5,3),auxT:R(1,3),alive:true,life:26,par:par||0,ang:side?Math.PI:0,tgt:0,foc:0,mv:null,hold:0,hoa:0,rel:0,wing:0,role:s.role||'std',ward:s.ward==null?null:s.ward,hx:x,vx:0,vy:0,vz:0,ph:'in',pt:0,bx:0,by:0,bz:0,rngO:s.rngO||'std',man:null,manCd:0,tr:0,rcg:0,dps:st.dps,pwr:s.pwr||'bal',mhold:0,burn:0,burnCd:0,spR:SP[s.cls]&&s.sp!==0?1:0,cast:0,emp:0,od:0,bul:0,flrCd:0,hitT:-9,hullT:-9,ecm:F.includes('ecm')?1:0,rep:F.includes('rep')?1:0,flk:F.includes('flk')?1:0,sub:{eng:{h:1,o:0},shd:{h:1,o:0}},oa:(()=>{const q=Math.random()<.5?1:-1,a=R(-.5,.5),b=R(-.5,.5),l=Math.hypot(a,b,1);return[a/l*q,b/l*q,q/l]})()};
  u.tur=F.map((m,i)=>m&&hp[i]?{m,mt:hp[i].m,p:hp[i].p,i,t:MD[m].cd?R(.2,Math.min(4,MD[m].cd)):0,ax:fd,ay:0,az:0,tg:0,chk:R(0,.4),am:MD[m].ammo||0,q:[],k:0,beam:0,rec:-9,h:1,o:0}:null).filter(Boolean);
  B.u.push(u);return u}
 function slots(ships,form,H){if(form=='custom')return slots(ships,'line',H).map(o=>o.s.fp?{s:o.s,x:o.s.fp.x,y:o.s.fp.y,z:o.s.fp.z||0}:o);
@@ -495,10 +495,12 @@ function slots(ships,form,H){if(form=='custom')return slots(ships,'line',H).map(
 function deploy(B,all,side,form){const st=all.filter(s=>STN(s.cls)),ships=st.length?all.filter(s=>!STN(s.cls)):all;if(st.length)placeStation(B,st,side);let k=0;for(const o of slots(ships,form,B.H)){
   /* in front of a station the line moves up, and whoever waits behind it goes to the flanks */
   if(st.length){if(o.x>=200)o.x+=120;else{const w=k%2?1:-1;o.x=Math.max(o.x,150);o.y=B.H/2+w*(185+Math.floor(k/2)*45);k++}}const u=addUnit(B,o.s,side,side?B.W-o.x:o.x,clamp(o.y,20,B.H-20),o.z);u.wing=o.wing||0}}
+const TWIST=.5; /* how fast a harpoon turns a ship, radians a second for mass 1 */
+const REAR=260; /* how far behind its fleet a science ship on Far flies */
 function mkBattle(mine,foes,form,eform,field){const B={rocks:mkRocks(field),boats:[],wav:[],u:[],shots:[],proj:[],flr:[],fx:[],msg:[],t:0,over:null,retreat:-1,W:1000,H:560,nid:1,pid:1,freightLost:false,form:[form||'line',eform||'line'],flank:[0,0],eng:[0,0],shotDown:[0,0]};deploy(B,mine,0,B.form[0]);deploy(B,foes,1,B.form[1]);rockClear(B);return B}
 /* Specials: one per ship class, one use per battle. cast = seconds of warning before it goes off, r = reach. */
 const SP={lmp:{n:'Floodlight',i:'flood',r:460,cast:.5,d:'Lights up every enemy in reach for 12 seconds: all your ships hit them 30% harder and aim better. Burns off a quarter of their shields.'},
- drv:{n:'Reel In',i:'reel',r:480,d:'Hooks the target and hauls it in at full power. Halves its shields and shuts it down for 4 seconds.'},
+ drv:{n:'Reel In',i:'reel',r:480,d:'Hooks the target, hauls it in at full power and swings it round. Halves its shields and shuts it down for 4 seconds.'},
  brk:{n:'Stonewall',i:'dome',r:260,d:'Unfolds into a closed wall for 8 seconds. Lasers and energy bolts bounce back at whoever fired them, rockets and missiles nearby are swallowed. Then it fires everything it swallowed back, plus twelve of its own.'},
  lng:{n:'Last Word',i:'nova',r:1000,cast:1.4,d:'One overcharged shot across the whole field. Hits everything in line at full force, more if it has been aiming.'},
  lod:{n:'Lighthouse',i:'sweep',r:430,cast:.9,d:'Two burning beams sweep twice around the ship. Every enemy they cross is burned and lit up, missiles are swept away.'},
@@ -686,6 +688,7 @@ function step(B,dt){if(B.over)return;B.t+=dt;
  const al=B.u.filter(u=>u.alive),sd=[al.filter(u=>u.side==0),al.filter(u=>u.side==1)];
  const near=(s,cls,u,r)=>sd[s].some(o=>o.alive&&K_(o.cls)==cls&&dist(o,u)<r);
  const cen=a=>{if(!a.length)return null;const c={x:0,y:0,z:0};for(const u of a){c.x+=u.x/a.length;c.y+=u.y/a.length;c.z+=u.z/a.length}return c};
+ const rear=[0,1].map(s=>sd[s].filter(k=>k.alive&&k.cls=='sci'&&(k.rngO=='far'||k.role=='far')));
  const core=[0,1].map(s=>cen(sd[s].filter(u=>CL[u.cls].back))),lineC=[0,1].map(s=>cen(sd[s].filter(u=>!u.st&&!CL[u.cls].back&&!CL[u.cls].small))),flk=[0,1].map(s=>sd[s].filter(u=>u.flk));
  const wear=Math.max(0,1-Math.max(0,B.t-150)/150);
  const obst=hullBalls(al).concat(B.rocks),RK=B.rocks.length>0;
@@ -706,7 +709,7 @@ function step(B,dt){if(B.over)return;B.t+=dt;
     B.proj.push({id:B.pid++,k:'rkt',side:u.side,x,y,z,vx:u.fx+A.rx*a*.008,vy:u.fy+A.ry*a*.008,vz:u.fz+b*.012,spd:200,v:320,turn:2.2,hp:1,tid:g.id,dmg:15*u.wm,ty:'exp',from:u,age:.2,life:3.2,lost:0});fxp(B,{x,y,z,r:6,life:.16,max:.16,side:u.side,type:'muz',k:'rkt'})}}
   if(u.swp>0){u.swp-=dt;const a0=u.swA||0;u.swA=a0+dt*6.2832/3;for(const f of sd[1-u.side]){if(!f.alive||dist(f,u)>SP.lod.r||B.t<(f.swT||0)||u.lb&&u.lb.has(f.id))continue;let q=(Math.atan2(f.y-u.y,f.x-u.x)-a0)%Math.PI;if(q<0)q+=Math.PI;if(q<=u.swA-a0+.02){f.swT=B.t+.8;f.lit=B.t+8;hurt(B,f,95*u.wm,'lance','nrg',u)}}for(const p of B.proj)if(p.hp>0&&p.side!=u.side&&dist(p,u)<SP.lod.r){let q=(Math.atan2(p.y-u.y,p.x-u.x)-a0)%Math.PI;if(q<0)q+=Math.PI;if(q<=u.swA-a0+.05){p.hp=0;B.shotDown[u.side]++}}}
   if(u.cls=='drv'){u.hkT=Math.max(0,(u.hkT==null?3:u.hkT)-dt);if(u.hk){const g=B.u[u.hk.id-1];u.hk.t-=dt;const q=g?dist(u,g):0;if(!g||!g.alive||u.hk.t<=0||q>560||(u.emp>0&&u.hk.p<3))u.hk=null;
-     else if(g.side!=u.side){const v=(CL[g.cls].mass>=8?9:44/Math.sqrt(CL[g.cls].mass||1))*u.hk.p,r=(SR[g.cls]||10)+SR.drv+34;g.hooked=B.t;if(q>r){const k=Math.min(q-r,v*dt)/q;g.x+=(u.x-g.x)*k;g.y+=(u.y-g.y)*k;g.z+=(u.z-g.z)*k}}
+     else if(g.side!=u.side){const v=(CL[g.cls].mass>=8?9:44/Math.sqrt(CL[g.cls].mass||1))*u.hk.p,r=(SR[g.cls]||10)+SR.drv+34;g.hooked=B.t;g.hkP=u.hk.p;if(q>r){const k=Math.min(q-r,v*dt)/q;g.x+=(u.x-g.x)*k;g.y+=(u.y-g.y)*k;g.z+=(u.z-g.z)*k}}
      else{const f=sd[1-u.side].filter(f=>f.alive).sort((a,b)=>dist(a,g)-dist(b,g))[0];g.towed=B.t;if(f){const l=dist(f,g)||1,k=42*dt/l;for(const o of [g,u]){o.x=clamp(o.x+(g.x-f.x)*k,-150,B.W+150);o.y=clamp(o.y+(g.y-f.y)*k,-150,B.H+150);o.z=clamp(o.z+(g.z-f.z)*k,-230,230)}}}}
     else if(u.hkT<=0&&u.emp<=0){const F=sd[1-u.side].filter(f=>f.alive&&!f.st&&!CL[f.cls].small&&!(u.lb&&u.lb.has(f.id))),sick=sd[u.side].find(o=>o.alive&&!o.st&&o!==u&&!CL[o.cls].small&&o.hp<o.maxHp*.35&&B.t-o.hullT<4&&dist(o,u)<330);let g=sick;if(!g){g=F.find(f=>f.id==(u.foc||u.tgt)&&dist(f,u)<330)||F.filter(f=>dist(f,u)<330).sort((a,b)=>dist(b,u)-dist(a,u))[0]}
      if(g){u.hk={id:g.id,t:6,p:1};u.hkT=15;say(B,g,g.side==u.side?'IN TOW':'HARPOONED')}else u.hkT=.6}}
@@ -722,7 +725,7 @@ function step(B,dt){if(B.over)return;B.t+=dt;
   if(!tg&&u.man&&u.man.id)tg=foes.find(f=>f.id==u.man.id)||null;
   if(!tg){let bs=1e9;for(const f of foes){const fc=CL[f.cls];let m=1;
     if(c.small&&fc.back)m=.55;else if(K_(u.cls)=='art')m=fc.small?2.2:fc.mass>=3?.7:1;
-    if(f.cls=='ftr'&&!c.small)m*=2.4;if(f.cls=='lmp')m*=.82;if(f.st)m*=f.cls=='stc'?1.15:f.cls=='stg'?.9:1.7;if(f.man)m*=f.man.k=='off'?1.5:f.man.k=='behind'?1.35:1;if(!c.small&&sd[u.side].some(a=>a!==u&&a.tgt==f.id&&a.alive&&a.cls!='ftr'))m*=.68;m*=.72+.28*(f.hp+f.sh)/(f.maxHp+f.maxSh);if(B.t<(f.lit||0))m*=.85;
+    if(f.cls=='ftr'&&!c.small)m*=2.4;if(f.cls=='lmp')m*=.82;if(f.st)m*=f.cls=='stc'?1.15:f.cls=='stg'?.9:1.7;if(f.man)m*=f.man.k=='off'?1.5:f.man.k=='behind'?1.35:1;if(!c.small&&sd[u.side].some(a=>a!==u&&a.tgt==f.id&&a.alive&&a.cls!='ftr'))m*=.68;m*=.72+.28*(f.hp+f.sh)/(f.maxHp+f.maxSh);if(B.t<(f.lit||0))m*=.85;if(f.hooked!=null&&B.t-f.hooked<.3&&dist(u,f)<420)m*=.5;if(rear[u.side].some(k=>k!==u&&k.id==f.tgt&&dist(k,f)<300))m*=.5; /* help the science ship at the back */
     if(c.small&&(f.flk||flk[f.side].some(k=>k.alive&&dist(k,f)<150)))m*=2.2;
     if(f.id==u.tgt)m*=.75;if(u.lb&&u.lb.has(f.id))m*=1.5;
     const sc=dist(u,f)*m;if(sc<bs){bs=sc;tg=f}}}
@@ -756,6 +759,10 @@ function step(B,dt){if(B.over)return;B.t+=dt;
    if(c.small){ /* attack run: dive in firing, break past the target, extend, come round again */
     if(u.ph!='out'){vx=dx;vy=dy;vz=dz;boost=d<u.rng?.8:1.15;if(d<Math.min(u.rng*.7,Math.max(48,ru+(SR[tg.cls]||6)+26))){u.ph='out';u.pt=R(1.5,2.3);const s=Math.random()<.5?1:-1;u.bx=dx*.75+tx*.6*s;u.by=dy*.75+ty*.6*s;u.bz=dz*.75+tz*.6*s+R(-.3,.3)}}
     else{vx=u.bx;vy=u.by;vz=u.bz;boost=1.15;u.pt-=dt;if(u.pt<=0||d>u.rng*1.35)u.ph='in'}}
+   else if(u.cls=='sci'&&O=='far'&&!u.foc){ /* told to stay back: keep the fleet between itself and the enemy, near enough to charge its shields */
+    const big=foes.filter(f=>!CL[f.cls].small),e=cen(big.length?big:foes),al=sd[u.side].filter(o=>o.alive&&o!==u&&!o.st&&!CL[o.cls].small),fr=al.filter(o=>!CL[o.cls].back),m=cen(fr.length?fr:al)||{x:u.x,y:u.y,z:u.z},l=dist(m,e)||1,L=al.length?REAR:400,gx=m.x+(m.x-e.x)/l*L,gy=m.y+(m.y-e.y)/l*L,gz=m.z+(m.z-e.z)/l*L,q=Math.hypot(gx-u.x,gy-u.y,gz-u.z)||1,w=Math.min(1,q/60);
+    vx=(gx-u.x)/q*w;vy=(gy-u.y)/q*w;vz=(gz-u.z)/q*w;for(const f of big){const p=dist(f,u);if(p<460){const k=(1-p/460)*2;vx+=(u.x-f.x)/p*k;vy+=(u.y-f.y)/p*k;vz+=(u.z-f.z)/p*k}}
+    boost=q>50?1.45:1;trav=q>(u.trv?60:110)}
    else if(K_(u.cls)=='art'){ /* shoot and scoot: hold still to aim, ease sideways while the main gun recharges */
     if(d>want){vx=dx;vy=dy;vz=dz;if(d>want*1.1)boost=1.45}else if(d<want*.6){vx=-dx*.5;vy=-dy*.5;vz=-dz*.5}
     if(u.ph=='scoot'){vx+=tx*.4;vy+=ty*.4;vz+=tz*.2}}
@@ -770,7 +777,7 @@ function step(B,dt){if(B.over)return;B.t+=dt;
    else if(u.cls!='ftr'&&fm=='sphere'&&!c.back&&k&&!u.foc){const q=dist(u,k);if(q>130){vx+=(k.x-u.x)/q*.5;vy+=(k.y-u.y)/q*.5;vz+=(k.z-u.z)/q*.5}}
    else if(!c.small)vz+=clamp((u.hz-u.z)/80,-1,1)*.1}
   /* target behind a rock: go round it. Orders to hold, move or hide come first. */
-  if(u.blk&&u.blkT>.5&&!c.small&&!run&&!u.pil&&!u.mv&&!u.hold&&!ESC(u.cls)&&(u.cls!='brk'||u.blkT>4)&&!(W&&!thr)&&(!M0||u.man&&u.man.k=='behind'&&u.blkT>2)){const v=roundRock(u,u.blk,dx,dy,dz,d>want*.8?.5:0);vx=v[0];vy=v[1];vz=v[2];boost=1.35;trav=1;sway=0}
+  if(u.blk&&u.blkT>.5&&!(u.cls=='sci'&&O=='far'&&!u.foc)&&!c.small&&!run&&!u.pil&&!u.mv&&!u.hold&&!ESC(u.cls)&&(u.cls!='brk'||u.blkT>4)&&!(W&&!thr)&&(!M0||u.man&&u.man.k=='behind'&&u.blkT>2)){const v=roundRock(u,u.blk,dx,dy,dz,d>want*.8?.5:0);vx=v[0];vy=v[1];vz=v[2];boost=1.35;trav=1;sway=0}
   /* allies keep a gap sized to both hulls */
   if(!u.pil)for(const o2 of sd[u.side]){if(o2===u||!o2.alive)continue;const q=dist(u,o2),m=(ru+(SR[o2.cls]||6))+(c.small||CL[o2.cls].small?40:B.t<3?25:u.man?20:75);if(q<m&&q>0){const k=(1-q/m)*(c.small?2.6:1.2);vx+=(u.x-o2.x)/q*k;vy+=(u.y-o2.y)/q*k;vz+=(u.z-o2.z)/q*k+(u.id>o2.id?.12:-.12)*k}}
   boost*=kE*(u.burn>0?1.75:1)*(u.od>0?1.7:1)*(u.emp>0?.12:1)*(u.sub.eng.o>0?.35:1)*(B.t-(u.hooked==null?-9:u.hooked)<.3?.35:1);
@@ -787,7 +794,10 @@ function step(B,dt){if(B.over)return;B.t+=dt;
     const a=vx*u.fx+vy*u.fy+vz*u.fz,s=Math.hypot(vx-u.fx*a,vy-u.fy*a,vz-u.fz*a);if(s>.45){const k=(s-.45)*2;hx+=vx*k;hy+=vy*k;hz+=vz*k}}
    const tm=turnOf(c)*(u.burn>0?1.35:1)*(u.sub.eng.o>0?.5:1)*(u.emp>0?.15:1);
    if(u.pil)helm(u,tm,dt);
-   else{const l=Math.hypot(hx,hy,hz)||1,A={ax:u.fx,ay:u.fy,az:u.fz};hx/=l;hy/=l;hz/=l;const an=Math.acos(clamp(hx*u.fx+hy*u.fy+hz*u.fz,-1,1));u.tr+=(Math.min(tm,an*1.6)-u.tr)*ez(4);swing(A,hx,hy,hz,Math.max(0,u.tr)*dt);u.fx=A.ax;u.fy=A.ay;u.fz=A.az}
+   else{const l=Math.hypot(hx,hy,hz)||1,A={ax:u.fx,ay:u.fy,az:u.fz};hx/=l;hy/=l;hz/=l;const an=Math.acos(clamp(hx*u.fx+hy*u.fy+hz*u.fz,-1,1));u.tr+=(Math.min(tm,an*1.6)-u.tr)*ez(4);swing(A,hx,hy,hz,Math.max(0,u.tr)*dt);
+    if(u.hooked!=null&&B.t-u.hooked<.3){ /* the cable drags the stern round, so flank and back come to face the fleet that hooked it */
+     const e=cen(foes.filter(f=>!CL[f.cls].small))||tg,l=dist(e,u)||1;let ax=(u.x-e.x)/l,ay=(u.y-e.y)/l,az=(u.z-e.z)/l;const k=ax*u.fx+ay*u.fy+az*u.fz;if(k<-.7){ax+=tx;ay+=ty;az+=tz}const n=Math.hypot(ax,ay,az)||1;swing(A,ax/n,ay/n,az/n,((c.mass>=8?.06:TWIST/Math.sqrt(c.mass||1))*(u.hkP>1?1.5:1)+Math.max(0,u.tr))*dt)}
+    u.fx=A.ax;u.fy=A.ay;u.fz=A.az}
    const a=vx*u.fx+vy*u.fy+vz*u.fz,to=clamp(a,-.5,1)*boost;let sx=vx-u.fx*a,sy=vy-u.fy*a,sz=vz-u.fz*a;const sl=Math.hypot(sx,sy,sz),sk=sl>.24?.24/sl:1;sx*=sk;sy*=sk;sz*=sk;
    const cur=u.vx*u.fx+u.vy*u.fy+u.vz*u.fz,lx=u.vx-u.fx*cur,ly=u.vy-u.fy*cur,lz=u.vz-u.fz*cur,ag=ez(((c.mass||1)<=2?1.2:.75)*(u.burn>0?1.8:1)),gr=ez(2.4),nc=cur+(to-cur)*ag;
    u.vx=u.fx*nc+lx+(sx-lx)*gr;u.vy=u.fy*nc+ly+(sy-ly)*gr;u.vz=u.fz*nc+lz+(sz-lz)*gr}
@@ -838,7 +848,7 @@ function step(B,dt){if(B.over)return;B.t+=dt;
       B.shots.push({x1:sx,y1:sy,z1:sz,x2:ex,y2:ey,z2:ez,life:.6,max:.6,side:u.side,hit:H.length?1:0,kind:'rail'})}
     else B.proj.push({id:B.pid++,k:M.k,side:u.side,x:sx,y:sy,z:sz,vx:M.hp?ax/l*.6+A.ux*(T.mt=='d'?-.5:.5):ax/l,vy:M.hp?ay/l*.6+A.uy*(T.mt=='d'?-.5:.5):ay/l,vz:M.hp?az/l*.6+A.uz*(T.mt=='d'?-.5:.5):az/l,spd:M.hp?M.v*.35:M.v,v:M.v,turn:M.turn||0,hp:M.hp||0,tid:M.hp?E.id:0,dmg:M.dmg*u.wm*(M.s=='L'?aimK(u):1),ty:M.ty,from:u,age:0,life:M.hp?M.rng/M.v*2.2:(MR*1.25)/M.v,lost:M.hp&&E.ecm&&Math.random()<.33})}}
   if(u.cls=='car'){u.t-=dt;if(u.t<=0){u.t=4.5;const n=al.filter(f=>f.alive&&f.par==u.id).length;if(n<4){const f=addUnit(B,{cls:'ftr',fa:u.fa,name:'Fighter',id:null,hp:null,fit:['gat'],up:{w:Math.round((u.wm-1)/.15),a:0,s:0,e:0}},u.side,u.x+u.fx*30,u.y+u.fy*30+R(-14,14),u.z+R(-10,10),u.id);f.fx=u.fx;f.fy=u.fy}}}
-  if(u.cls=='sci'){u.auxT-=dt;if(u.auxT<=0){u.auxT=3.5;let b=null,br=.97;for(const o of sd[u.side])if(o.alive&&o.maxSh>0&&o.sh/o.maxSh<br&&dist(o,u)<380){br=o.sh/o.maxSh;b=o}
+  if(u.cls=='sci'){u.auxT-=dt;if(u.auxT<=0){u.auxT=(u.rngO=='far'||u.role=='far')&&!u.foc?2:3.5;let b=null,br=.97;for(const o of sd[u.side])if(o.alive&&o.maxSh>0&&o.sh/o.maxSh<br&&dist(o,u)<380){br=o.sh/o.maxSh;b=o}
    if(b){b.sh=Math.min(b.maxSh,b.sh+8*wear+1);B.shots.push({x1:u.x,y1:u.y,z1:u.z,x2:b.x,y2:b.y,z2:b.z,life:.5,max:.5,side:2,hit:1,kind:'heal'})}}}
  }
  unstick(al,dt);if(RK)rockPush(B,al,dt);
@@ -1175,11 +1185,13 @@ function startBattle(enemy,ctx){stopRoute();const mine=G.fleet.slice();
 const FCN=40;
 function fcNext(bt){let b=null,bs=1e9;for(const f in FORM){if(formOK(f,bt.mine))continue;const me=f==G.form;for(const a of me?[0,1]:[0]){const n=((a?bt.fs:bt.fc)[f]||{n:0}).n+((bt.due||{})[f+a]||0),q=me?n+a*.5:2.5;if(n<(me?FCN:1)&&q<bs){bs=q;b=[f,a]}}}return b}
 function fcPut(bt,f,a,r){const S=a?bt.fs:bt.fc,c=S[f]=S[f]||{w:0,l:0,t:0,n:0};c.w+=r.w;c.l+=r.l;c.t+=r.t;c.n++;if(BT===bt&&bt.phase=='deploy')fcShow()}
-function runForecast(bt){const live=()=>BT===bt&&bt.phase=='deploy';bt.fs={};bt.due={};let ok=false;
- const slices=()=>{if(!live())return;let J=null,B=null,on=true;const go=()=>{if(!live())return;const t0=performance.now();if(!B){J=fcNext(bt);if(!J){on=false;return}B=mkBattle(bt.mine,bt.enemy,J[0],bt.eform,bt.field);B.auto=J[1]}let g=0;while(!B.over&&B.t<360&&g++<400&&performance.now()-t0<5)step(B,.1);if(B.over||B.t>=360){fcPut(bt,...J,simRes(B));B=null}setTimeout(go,10)};bt.fcGo=()=>{if(!on){on=true;go()}};go()};
- try{const src=[...document.scripts].map(s=>s.textContent).find(t=>t.includes('//#'+'SIM'));const url=URL.createObjectURL(new Blob([src.split('//#'+'SIM')[1].split('//#'+'ENDSIM')[0]+';onmessage=e=>{const [m,n,f,ef,a,r]=e.data;postMessage([f,a,simOne(m,n,f,ef,a,.05,r)])}'],{type:'text/javascript'}));
-  const W=[];const stop=()=>{for(const w of W)w.terminate();W.length=0;URL.revokeObjectURL(url)},ask=w=>{if(!live())return stop();const J=fcNext(bt);w.idle=!J;if(!J)return;bt.due[J[0]+J[1]]=(bt.due[J[0]+J[1]]||0)+1;w.postMessage([bt.mine,bt.enemy,J[0],bt.eform,J[1],bt.field])};
-  bt.fcStop=stop;bt.fcGo=()=>{for(const w of W.slice())if(w.idle)ask(w)};for(let i=0;i<((navigator.hardwareConcurrency||2)>3?2:1);i++){const w=new Worker(url);W.push(w);w.onmessage=e=>{ok=true;const [f,a,r]=e.data;bt.due[f+a]--;if(live())fcPut(bt,f,a,r);ask(w)};w.onerror=()=>{if(!ok&&W.length){stop();bt.due={};slices()}};ask(w)}
+/* Throw the trial fights away and start over. gen marks which fights still count. */
+function fcReset(bt){bt.gen++;bt.fc={};bt.fs={};bt.due={};if(bt.fcGo)bt.fcGo()}
+function runForecast(bt){const live=()=>BT===bt&&bt.phase=='deploy';bt.fs={};bt.due={};bt.gen=0;let ok=false;
+ const slices=()=>{if(!live())return;let J=null,B=null,on=true,gen=bt.gen;const go=()=>{if(!live())return;const t0=performance.now();if(gen!=bt.gen){gen=bt.gen;B=null}if(!B){J=fcNext(bt);if(!J){on=false;return}B=mkBattle(bt.mine,bt.enemy,J[0],bt.eform,bt.field);B.auto=J[1]}let g=0;while(!B.over&&B.t<360&&g++<400&&performance.now()-t0<5)step(B,.1);if(B.over||B.t>=360){fcPut(bt,...J,simRes(B));B=null}setTimeout(go,10)};bt.fcGo=()=>{if(!on){on=true;go()}};go()};
+ try{const src=[...document.scripts].map(s=>s.textContent).find(t=>t.includes('//#'+'SIM'));const url=URL.createObjectURL(new Blob([src.split('//#'+'SIM')[1].split('//#'+'ENDSIM')[0]+';onmessage=e=>{const [m,n,f,ef,a,r,g]=e.data;postMessage([f,a,simOne(m,n,f,ef,a,.05,r),g])}'],{type:'text/javascript'}));
+  const W=[];const stop=()=>{for(const w of W)w.terminate();W.length=0;URL.revokeObjectURL(url)},ask=w=>{if(!live())return stop();const J=fcNext(bt);w.idle=!J;if(!J)return;bt.due[J[0]+J[1]]=(bt.due[J[0]+J[1]]||0)+1;w.postMessage([bt.mine,bt.enemy,J[0],bt.eform,J[1],bt.field,bt.gen])};
+  bt.fcStop=stop;bt.fcGo=()=>{for(const w of W.slice())if(w.idle)ask(w)};for(let i=0;i<((navigator.hardwareConcurrency||2)>3?2:1);i++){const w=new Worker(url);W.push(w);w.onmessage=e=>{ok=true;const [f,a,r,g]=e.data;if(g==bt.gen){bt.due[f+a]--;if(live())fcPut(bt,f,a,r)}ask(w)};w.onerror=()=>{if(!ok&&W.length){stop();bt.due={};slices()}};ask(w)}
   setTimeout(()=>{if(!ok&&W.length&&live()){stop();bt.due={};slices()}},6000)
  }catch(e){slices()}}
 /* What we may honestly say about a chance after n trial fights: a word at first, a rounded figure later, never 0% or 100%. */
@@ -1226,9 +1238,11 @@ const MANU={behind:{n:'Get behind',i:'behind',k:'Q',d:'Swing round the target to
  cover:{n:'Take cover',i:'cover',k:'E',d:'Fall in behind a bigger friend, who catches more than half of every hit meant for you. Shields and hull recover a little there, so a damaged ship stays in the fight. A rock works too: it stops everything, and the ship comes back once its shields are up.'},
  off:{n:'Break off',i:'brkoff',k:'T',d:'Turn and run, refill the shields and patch the hull out of reach, then come back without being told. Shows your stern on the way out, and your friends are one ship short.'}};
 const manBtns=()=>Object.keys(MANU).map(k=>ib('man',k,MANU[k].i,MANU[k].n,MANU[k].d+' Press again to call it off. ('+MANU[k].k+')',{id:'mn'+k})).join('');
+/* Range and reactor belong to the ship: they go into the fleet entry too, so the next fight and the save start with them. BT.mine holds the fleet's own ships, or copies in a practice fight, which then leaves the fleet alone. The fight's end saves them. A change before the fight restarts the forecast, which plays with these settings. */
+function keepSet(k,v){let ch=false;for(const u of members()){if(u[k]!=v)ch=true;u[k]=v;const s=BT.mine.find(s=>s.id==u.sid);if(s)s[k]=v}if(ch&&BT.phase=='deploy')fcReset(BT);renderBtCtl()}
 /* Range, reactor and movement; on a phone also the camera, speed and sound, which have no room at the top. */
 function ordersHtml(){const m=members(),n=m.length,same=(f,v)=>n&&m.every(u=>f(u)==v),grp=(t,a,f,o)=>`<div class="og"><i>${t}</i><div class="seg">${o.map(([k,i,l,h])=>ib(a,k,i,l,h,{c:'sm '+(same(f,k)?'on':''),off:!n})).join('')}</div></div>`,fight=BT.phase=='fight';
- return `<div class="orders glass">${grp('Range','rng',u=>u.rngO,[['close','close','Close','Fight at half range'],['std','std','Mid','Fight inside main gun range'],['far','far','Far','Stay at maximum range']])}${grp('Reactor','pwr',u=>u.pwr,[['bal','bal','Even','Balanced'],['wpn','acn','Guns','Reload +15%, weaker shields and engines'],['shd','sh','Shield','Recharge doubled, slower guns'],['eng','spd','Speed','Speed +35%, slower guns, weaker shields']])}
+ return `<div class="orders glass">${grp('Range','rng',u=>u.rngO,[['close','close','Close','Fight at half range'],['std','std','Mid','Fight inside main gun range'],['far','far','Far','Stay at maximum range. Science ships stay behind the fleet and charge its shields faster.']])}${grp('Reactor','pwr',u=>u.pwr,[['bal','bal','Even','Balanced'],['wpn','acn','Guns','Reload +15%, weaker shields and engines'],['shd','sh','Shield','Recharge doubled, slower guns'],['eng','spd','Speed','Speed +35%, slower guns, weaker shields']])}
  ${fight?`<div class="og"><i>Move</i><div class="seg">${ib('go',null,'atk','Free','Drop every order and fight freely (G)',{c:'sm',off:!n})}${ib('hold',null,'hold','Hold','Stay here (H)',{c:'sm',off:!n})}${R3?ib('free',null,'free','Place','Tap a spot in space to send the ship there',{c:'sm '+(BT.free?'on':'')})+(BT.free?ib('alt',40,'up','','Raise the plane',{c:'sm icn'})+ib('alt',-40,'down','','Lower the plane',{c:'sm icn'}):''):''}</div></div>`:''}
  ${small()?`${fight?`<div class="og"><i>Speed</i><div class="seg">${[.5,1,3].map(v=>`<button class="btn sm ${BT.speed==v?'on':''}" data-a="speed" data-v="${v}">${v==.5?'½':v}×</button>`).join('')}</div></div>${R3?`<div class="og"><i>Camera</i><div class="seg">${ib('chase',null,'chase','Follow ship','Follow the selected ship and keep its target in sight',{c:'sm '+(BT.chase?'on':'')})}</div></div>`:''}`:''}`:''}<div class="og"><i>Sound</i><span class="sndw">${sndCtl()}</span></div></div>`}
 /* The order wheel belongs to one ship (or the squad). Several ships get a bar above the dock instead, phones always a panel. */
@@ -2180,7 +2194,7 @@ function sidePick(back){MODE='pick';const S={0:['Teamwork, long guns, rockets','
 /* ---------- starbase ----------
    Left: the player's fleet, reserve and crew, always in view. Right: Shipyard, Contracts, Research, or the ship picked on the left. */
 const JOB={int:'Fast attacker, flies in squads',frg:'All-rounder',sci:'Heals shields and scans',dst:'Big gun platform',cmd:'Flagship, fleet fires faster',art:'One huge gun, stays back',car:'Launches fighters',lmp:'Lights up targets, scouts',drv:'Harpoons and drags enemies',brk:'Flying wall, protects others',lng:'One huge gun, stays back',lod:'Flagship, saves lost crews',sed:'Must survive'};
-const TRAIT={lmp:['eye','Searchlight','Its target takes 30% more damage from everyone.'],drv:['reel','Harpoon','Hooks an enemy and drags it out of formation.'],brk:['sh','Wall','Catches 45% of every hit meant for ships behind it.'],lng:['rng','Steady aim','Hits up to 70% harder the longer it aims.'],lod:['crew','Lifeboats','Saves the crew of every ship you lose. The fleet also reloads 20% faster.'],sci:['sh','Shield beam','Recharges the shield of a nearby friend.'],cmd:['link','Fleet link','Ships nearby reload 20% faster and aim better.'],car:['ftr','Fighters','Keeps up to four fighters in the air.'],art:['rng','Siege gun','Fires, then slides aside while it reloads.']};
+const TRAIT={lmp:['eye','Searchlight','Its target takes 30% more damage from everyone.'],drv:['reel','Harpoon','Drags an enemy in and turns its flank to your guns. Nearby ships fire on it.'],brk:['sh','Wall','Catches 45% of every hit meant for ships behind it.'],lng:['rng','Steady aim','Hits up to 70% harder the longer it aims.'],lod:['crew','Lifeboats','Saves the crew of every ship you lose. The fleet also reloads 20% faster.'],sci:['sh','Shield beam','Recharges the shield of a nearby friend.'],cmd:['link','Fleet link','Ships nearby reload 20% faster and aim better.'],car:['ftr','Fighters','Keeps up to four fighters in the air.'],art:['rng','Siege gun','Fires, then slides aside while it reloads.']};
 const RIC={cmd:'crew',hullD:'brk',hullK:'lod',hullA:'lng',hullC:'car',ord:'trp',ew:'ecm',refit:'up',scoop:'fuel'};
 let YSEL='',SV='mods',BNEW='';
 const shipBy=id=>G.fleet.find(x=>x.id==id)||dock().find(x=>x.id==id);
@@ -2436,8 +2450,8 @@ const ACT={
  man(k){const m=members();if(!m.length||BT.phase!='fight')return;const on=m.every(u=>u.man&&u.man.k==k);for(const u of m)setMan(BT.B,u,on?null:k,(k=='behind'||k=='flyby')&&!on?u.foc:0);renderBtCtl()},
  more(){BT.more=!BT.more;renderBtCtl()},
  helm(v){v=='off'||BT.fly?helmOff():helmOn()},
- rng(v){members().forEach(u=>u.rngO=v);renderBtCtl()},
- pwr(v){members().forEach(u=>u.pwr=v);renderBtCtl()},
+ rng(v){keepSet('rngO',v)},
+ pwr(v){keepSet('pwr',v)},
  special(v){const u=BT.B.u[+v-1];if(u&&BT.phase=='fight'&&!BT.B.over){for(const id of squad(u.id))useSpecial(BT.B,BT.B.u[id-1]);liveCards()}},
  burn(){members().forEach(u=>{if(u.burnCd<=0){u.burn=4;u.burnCd=26}});liveCards()},
  flares(){members().forEach(u=>dropFlares(BT.B,u));liveCards()},
