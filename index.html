@@ -329,6 +329,7 @@ const BAL={
  evade:[.3,.9],           /* least and best chance to slip away */
  /* Bases. share: how much of a den's or outpost's strength is the station itself, the rest are its ships. worth: what a station's guns and hull count for against a ship's. */
  base:{share:{den:.45,outpost:.45},worth:{den:1.3,outpost:1.45},
+  loot:{data:2,crew:2},    /* for the first time you clear a raider station: extra research data, and freed prisoners who join you if there is room */
   max:3,claim:[1,3,5],     /* bases at once, and research data for the first, second and third */
   slots:2,labSlots:3,labOff:.75, /* module slots, slots of a research base, what research costs there */
   own:.4,ownIn:.6,         /* your station's strength: share of the strength of its system; how much of it the attackers take into account */
@@ -1024,11 +1025,13 @@ const baseStr=s=>BAL.base.own*foePow('outpost',s.depth,cday(),fieldStr(),1)*(s.b
 const baseParts=s=>mkStation(s.bs.t,G.fa,baseStr(s),s.bs.m.map(m=>m&&!m.off?m.k:null),baseN(s));
 /* Which modules were shot off in battle? Those that fell with the core are only out of action. */
 const shotOff=(B,s,side)=>s.bs.m.filter(m=>m&&!m.off&&B.u.some(u=>u.cls=='stm'&&u.side==side&&u.mod==m.k&&!u.alive&&!u.fell)).map(m=>{m.off=1;return BMOD[m.k].n});
+/* What a raider station holds, paid once per place, so nobody can farm it. Returns the line for the log. */
+function loot(s,i){const p=s.pl[i],K=BAL.base.loot;if(p.lt)return'';p.lt=1;const c=Math.max(0,Math.min(K.crew,cap()-G.ppl));G.data+=K.data;G.ppl+=c;return (K.data?` In its hold: <span class="mint">+${K.data} data</span>.`:'')+(c?` <span class="mint">${c} freed prisoners</span> join your crew.`:'')}
 /* Claim the body the fleet is at. A cleared raider place is yours at once, anywhere else raiders hold the spot. */
 function claim(){const s=cur(),i=G.pos,t=siteOf(s,i),no=claimNo(),T=STL[t],Y=BTY[t];if(!t||no)return;const c=claimC(),info=`<p>${ic(Y.i,'mint')} <b>${T.n}.</b> ${Y.d}</p><p>${t=='lab'?BAL.base.labSlots:BAL.base.slots} module slots. Costs <b class="mint">${c} data</b>. Raiders and rivals will attack it now and then, and you have to be there.</p>`,done=()=>{found(s,i,t);openBase()};
  if(t=='fort')return dialog('Claim '+bName(s,i)+'?',info,[{t:'Not now'},{t:`Claim · ${c} data`,p:1,fn:done}]);
  const e=s.cl&&s.cl.i==i?s.cl.e:(s.cl={i,e:foesAt('claim',s,1)}).e;
- dialog('Claim '+bName(s,i)+'?',info+`<p>Raiders have a station here. Destroy it first.</p>${foeBox('Garrison',e)}${vs(e)}`,[{t:'Not now'},{t:'Attack',p:1,fn:()=>startBattle(e,{title:'Raider station at '+bName(s,i),onWin:()=>{s.cl=null;const c=100+s.depth*30;G.cr+=c;G.data+=1;log(`Raider station at ${bName(s,i)} destroyed. <span class="amb">+${c} cr</span>, <span class="mint">+1 data</span>`);if(claimNo())return renderAll();done()}})}])}
+ dialog('Claim '+bName(s,i)+'?',info+`<p>Raiders have a station here. Destroy it first.${s.pl[i].lt?'':` It holds <b class="mint">${BAL.base.loot.data+1} data</b> and prisoners who would join you.`}</p>${foeBox('Garrison',e)}${vs(e)}`,[{t:'Not now'},{t:'Attack',p:1,fn:()=>startBattle(e,{title:'Raider station at '+bName(s,i),onWin:()=>{s.cl=null;if(s.pl[i].lt)log(`Raider station at ${bName(s,i)} destroyed.`);else{const c=100+s.depth*30;G.cr+=c;G.data+=1;log(`Raider station at ${bName(s,i)} destroyed. <span class="amb">+${c} cr</span>, <span class="mint">+1 data</span>.${loot(s,i)}`)}if(claimNo())return renderAll();done()}})}])}
 function found(s,i,t){G.data-=claimC();s.bs={t,p:i,d:G.day,m:Array(t=='lab'?BAL.base.labSlots:BAL.base.slots).fill(null),dark:false};log(`<span class="mint">${STL[t].n} founded at ${bName(s,i)}.</span>`);if(G.raidD==null)G.raidD=G.day+RI(...BAL.base.first)}
 function openBase(){MODE='base';BTAB='sta';YFA=G.fa||0;renderAll()}
 /* ---- attacks on bases: rare, announced days ahead, one at a time ---- */
@@ -1167,9 +1170,9 @@ function afterArrive(s,first){const L=[],btns=[];
 function scanAnomaly(s,L){const n=RI(3,5);G.data+=n;s.done=true;const t=`Anomaly resolved by the science team. <span class="mint">+${n} data</span>`;L?L.push(t):log(t)}
 function engage(kind){const s=cur();
  if(kind=='bounty'){const m=G.missions.find(m=>m.type=='bounty'&&mAt(m,s,G.pos));if(!m)return;startBattle(m.enemy,{title:'Bounty: '+m.gang,onWin:()=>{finish(m);renderAll()}})}
- if(kind=='outpost'){const p=bodyAt();startBattle(foesAt('outpost',s,1),{title:'Raider outpost at '+bName(s,G.pos),onWin:()=>{p.done=1;const c=160+s.depth*45;G.cr+=c;G.data+=1;log(`Outpost at ${bName(s,G.pos)} taken. <span class="amb">+${c} cr</span>, <span class="mint">+1 data</span>`);offerFort()}})}
+ if(kind=='outpost'){const p=bodyAt();startBattle(foesAt('outpost',s,1),{title:'Raider outpost at '+bName(s,G.pos),onWin:()=>{p.done=1;const c=160+s.depth*45;G.cr+=c;G.data+=1;log(`Outpost at ${bName(s,G.pos)} taken. <span class="amb">+${c} cr</span>, <span class="mint">+1 data</span>.${loot(s,G.pos)}`);offerFort()}})}
  if(kind=='retake')retake();
- if(kind=='den')startBattle(s.den||foesAt('den',s),{title:'Assault on the den at '+s.name,onWin:()=>{s.done=true;s.den=null;const c=250+s.depth*60;G.cr+=c;G.data+=3;log(`Den at ${s.name} gutted. <span class="amb">+${c} cr</span>, <span class="mint">+3 data</span>`);offerFort()}});
+ if(kind=='den')startBattle(s.den||foesAt('den',s),{title:'Assault on the den at '+s.name,onWin:()=>{s.done=true;s.den=null;const c=250+s.depth*60;G.cr+=c;G.data+=3;log(`Den at ${s.name} gutted. <span class="amb">+${c} cr</span>, <span class="mint">+3 data</span>.${loot(s,s.fb)}`);offerFort()}});
  if(kind=='lair')startBattle(s.den||foesAt('lair',s),{title:'The Ossuary',onWin:()=>{G.won=true;G.cr+=2000;if(G.fa==0){ending('The Ossuary falls',['The dreadnought\'s reactor goes dark.',`${G.fleet.length} of your ships are still flying. The raiders scatter, and the prize court pays <span class="amb">2000 cr</span>.`]);renderAll2()}else{log('The dreadnought is broken. <span class="amb">+2000 cr</span>');renderAll()}}})}
 
 /* ---------- battle ---------- */
