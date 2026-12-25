@@ -2651,7 +2651,7 @@ function orrBuild(){const s=cur(),T=THREE,O=LV.orr,{spr,tex}=gfx();while(O.child
    const G2=new T.Group(),rk=new T.MeshPhongMaterial({color:0x9a8f82,flatShading:true});for(let k=0;k<7;k++){const m=new T.Mesh(new T.IcosahedronGeometry(R(1,2.8),0),rk);m.position.set(R(-6,6),R(-2,2),R(-6,6));m.scale.y=.7;G2.add(m)}O.add(G2);LV.pm.push(G2);return}
   O.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0x5f8fbf,transparent:true,opacity:.45})));const g=planetMesh(p,p.r);g.rotation.z=.25;
   for(let k=0;k<p.moon;k++){const m=new T.Mesh(new T.SphereGeometry(1.1+k*.25,12,8),new T.MeshPhongMaterial({color:0xa8a29a}));m.userData.o=[p.r*(p.ring?2.6:1.7)+k*3.2,k*2.1+p.sd,.7/(k+1)];g.add(m);(g.userData.moons=g.userData.moons||[]).push(m)}
-  const ms=stationAt(s,i);if(ms||i==s.fb&&(s.type=='base'||s.type=='lair'&&!G.won)){const q=ms||station(s.type!='base');q.scale.setScalar(ms?.045:.05);const h=new T.Group();h.add(q);q.position.set(p.r+6,3,0);g.add(h);(g.userData.sp=g.userData.sp||[]).push(h)}
+  const ms=stationAt(s,i);if(ms||i==s.fb&&(s.type=='base'||s.type=='lair'&&!G.won)){const q=ms||(s.type=='base'?starbase(s):station(true));q.scale.multiplyScalar(ms?.045:.05);const h=new T.Group();h.add(q);q.position.set(p.r+6,3,0);g.add(h);(g.userData.sp=g.userData.sp||[]).push(h)}
   O.add(g);LV.pm.push(g)});
  LV.osig=oSig(s)}
 function bodyPos(i,t){const s=cur(),p=s.pl[i],a=p.a+G.day*.03/(1+i*.5)+(CALM?0:t*.012/(1+i*.6)),r=orbR(i);return[Math.cos(a)*r,0,Math.sin(a)*r]}
@@ -2672,11 +2672,13 @@ function orrFrame(t,w,h){const l=LV,s=cur(),T=THREE;if(l.osig!=oSig(s))orrBuild(
    Cores: min, res, col, for, den, out. Generator: gen. Modules: yrd, lab, gun, fue, hng, pointing outward along +X. ---------- */
 const STP=['min','res','col','for','den','out','gen','yrd','lab','gun','fue','hng'],STC={};
 function loadStations(L){for(const k of STP)L.load('models/s_'+k+'.json',g=>{GLB['s_'+k]=g.scene;if(LV){LV.sig=LV.osig='';lvSync()}},undefined,()=>{})}
+/* Solar cells (blue, violet, copper, three shades each), painted boxes and warm lights of the starbases. */
+const CELL={cellb0:[0x0e2150,0x9fc0ff,0x03081a],cellb1:[0x132c66,0xaccaff,0x040b22],cellb2:[0x0a183c,0x8fb2ff,0x030716],cellv0:[0x3a1f78,0xd9a8ff,0x140632],cellv1:[0x55299a,0xe6b8ff,0x1b0840],cellv2:[0x2a2f8c,0xa8c8ff,0x0a0c34],cellr0:[0x5a200f,0xffb080,0x1c0702],cellr1:[0x6e2a13,0xffc090,0x240a03],cellr2:[0x45180b,0xf09a70,0x160501],teal:[0x2e6b6b,0x334444,0],rust2:[0x7d3f2a,0x332211,0]},LITC={lamp:0xffd27a,warm:0xffc890};
 /* One station part in the colours of a faction (0 Concord, 1 raiders, 2 Iskari, 3 Foundry), or null while its file is loading. foe: it is against you. */
 function crownPart(k,fa,foe){const src=GLB['s_'+k];if(!src)return null;if(foe==null)foe=fa==1?1:0;const side=fa,key=k+fa+(foe?'x':'');
  if(!STC[key]){const T=THREE,Q=PAL[side],by={},seen={},v=new T.Vector3(),ph=(c,sh,sp,sz,lit)=>plated(new T.MeshPhongMaterial({color:c,flatShading:true,shininess:sh,specular:sp}),side,sz,lit),
    mat=n=>n=='hull'?ph(Q.h,40,Q.s,46,1):n=='hull2'?ph(Q.k,25,Q.s,40,.8):n=='dark'?ph(Q.d,55,side==1?0x10141b:0x445566,30,0):n=='glow'?new T.MeshBasicMaterial({color:Q.g}):n=='accent'?new T.MeshBasicMaterial({color:foe?0xff6b57:0xffb84d}):
-    n=='rock'?new T.MeshPhongMaterial({vertexColors:true,shininess:5,specular:0x0c0c0c}):n=='glass'?new T.MeshPhongMaterial({color:0x1d4a3a,emissive:0x1a4329,shininess:120,specular:0xbfe8ff,flatShading:true}):n=='panel'?new T.MeshPhongMaterial({color:0x14305e,emissive:0x050d1e,shininess:90,specular:0x88aaff,flatShading:true}):
+    n=='rock'?new T.MeshPhongMaterial({vertexColors:true,shininess:5,specular:0x0c0c0c}):n=='glass'?new T.MeshPhongMaterial({color:0x1d4a3a,emissive:0x1a4329,shininess:120,specular:0xbfe8ff,flatShading:true}):n=='pane'?new T.MeshPhongMaterial({color:0x16283c,emissive:0x35506a,shininess:120,specular:0xcfe6ff,flatShading:true}):CELL[n]?new T.MeshPhongMaterial({color:CELL[n][0],specular:CELL[n][1],emissive:CELL[n][2],shininess:110,flatShading:true}):LITC[n]?new T.MeshBasicMaterial({color:LITC[n]}):n=='panel'?new T.MeshPhongMaterial({color:0x14305e,emissive:0x050d1e,shininess:90,specular:0x88aaff,flatShading:true}):
     XF[n]?ph(XF[n][0],40*XF[n][1],XF[n][1]>1?0x777777:0x2a2a2a,40,0):ph(Q.h,40,Q.s,46,1),
    put=(n,g)=>{const p=g.attributes.position,ix=g.index,o=by[n]||(by[n]={p:[],i:[]}),b=o.p.length/3;for(let i=0;i<p.count;i++)o.p.push(p.getX(i),p.getY(i),p.getZ(i));for(let i=0,c=ix?ix.count:p.count;i<c;i++)o.i.push(b+(ix?ix.getX(i):i))};
   src.traverse(m=>{if(!m.isMesh)return;const n=m.material.name;put(n,m.geometry);if(n=='hull'||n=='hull2'){const nm=m.name+n;seen[nm]=(seen[nm]||0)+1;for(const [M,G] of greeb(m,'s_'+k+'/'+nm+seen[nm],1))put(M,G)}});
@@ -2690,10 +2692,24 @@ function crownPart(k,fa,foe){const src=GLB['s_'+k];if(!src)return null;if(foe==n
 /* A whole station for the system and fleet views, put together from the parts that fight in battle. */
 function stationMesh(type,side,fa,mods){const g=new THREE.Group(),L=STL[type],put=(cls,p,x)=>{const m=model(cls,side,null,fa,{st:type,...x});m.position.set(p[0],p[2],p[1]);g.add(m)};put('stc',[0,0,0]);put('stg',L.gen);mods.forEach((k,i)=>k&&put('stm',L.mod[i],{mod:k,slot:i}));
  const b=gfx().spr(side?0xff6b57:0xffb84d,1);b.scale.set(26,26,1);b.position.set(0,52,0);g.add(b);g.userData.beacon=b;return g}
+/* The starbases you dock at, from ships/starbases.py. r: how far each one reaches. gl: its lights [x, y, z, size, colour, strength]; the first one blinks. */
+const STB={cona:{r:151,gl:[[0,115,0,26,0xffb84d,1]]},conb:{r:196,gl:[[0,66,0,26,0xffb84d,1],[0,0,0,110,0xffc060,.75],[0,0,0,50,0xfff0c8,.8]]},iska:{r:133,gl:[[0,-150,0,26,0xe0c8ff,.9],[0,8,0,120,0xb98cff,.7],[0,8,0,46,0xffffff,.7]]},iskb:{r:133,gl:[[0,150,0,26,0xe0c8ff,.9],[0,-120,0,26,0xe0c8ff,.9],[0,0,0,110,0xb98cff,.7],[0,0,0,42,0xffffff,.7]]},foua:{r:146,gl:[[0,128,0,30,0xa8ff5a,.9]]},foub:{r:175,gl:[[134,84,-12,26,0xa8ff5a,.9]]},free:{r:150,gl:[[0,118,0,26,0xffb84d,1],[0,80,0,90,0xffb070,.25]]}},STBF=[['cona','conb'],0,['iska','iskb'],['foua','foub']];
+/* Which starbase stands in a system: at home your own side's, farther out the one of whoever holds the space. Each side has two designs; the place of the star decides which. Space that nobody but raiders holds has a free port; if there is none on the map, the starbase nearest to the middle is one. Always the same for a map. */
+function portOf(s){const far=G.sys.filter(x=>x.type=='base'&&x.id),two=k=>STBF[k][Math.round(s.x+s.y)%2];if(!s.id)return two(G.fa||0);
+ const o=owner(s);if(o==1||far.length>1&&!far.some(x=>owner(x)==1)&&far.every(x=>Math.abs(x.y-325)>=Math.abs(s.y-325)))return'free';return two(o)}
+const portN=s=>{const k=portOf(s);return k=='free'?'Free port':FAC[STBF.findIndex(a=>a&&a.includes(k))].n+' starbase'};
+/* A starbase with the reach of the simple one below, which stands in until the file is loaded. Only the ones you visit are loaded. */
+const STBL={};
+function starbase(s){const k=portOf(s),fa=k=='free'?0:STBF.findIndex(a=>a&&a.includes(k)),m=crownPart(k,fa,0);
+ if(!m){if(!STBL[k]&&THREE.GLTFLoader){STBL[k]=1;new THREE.GLTFLoader().load('models/s_'+k+'.json',g=>{GLB['s_'+k]=g.scene;if(LV){LV.sig=LV.osig='';lvSync()}},undefined,()=>{STBL[k]=0})}return station(false)}
+ const g=new THREE.Group();g.add(m);STB[k].gl.forEach(([x,y,z,r,c,o],i)=>{const q=gfx().spr(c,o);q.position.set(x,y,z);q.scale.set(r,r,1);g.add(q);if(!i)g.userData.beacon=q});g.scale.setScalar(138/STB[k].r);return g}
 /* The station at a body, if there is one: yours, one you lost, or the raiders'. */
 function stationAt(s,i){const p=s.pl[i],b=s.bs;if(b&&b.p==i)return stationMesh(b.t,b.dark?1:0,b.dark?b.fa:G.fa,b.m.map(m=>m&&!m.off?m.k:null));if(i==s.fb&&s.type=='den'&&!s.done)return stationMesh('den',1,1,['guns','patrol']);return p.poi=='outpost'&&!p.done&&p.v?stationMesh('post',1,1,['guns']):null}
+/* Solar cells for the small station. */
+let CTX=null;
+function cellTex(){if(CTX)return CTX;const c=document.createElement('canvas');c.width=192;c.height=256;const x=c.getContext('2d');x.fillStyle='#aab4c0';x.fillRect(0,0,192,256);for(let i=0;i<6;i++)for(let j=0;j<8;j++){x.fillStyle=['#1a3a80','#234a9c','#142c64'][(i*5+j*3+i*j)%3];x.fillRect(i*32+(i%3?1:3),j*32+(j%4?1:3),i%3==2?28:30,j%4==3?28:30)}CTX=new THREE.CanvasTexture(c);CTX.anisotropy=4;return CTX}
 function station(den){const T=THREE,g=new T.Group(),team=den?0xff6b57:0xffb84d,{tex,spr}=gfx();
- const hull=plated(new T.MeshPhongMaterial({color:den?0x343a45:0x97a9c4,flatShading:true,shininess:35,specular:den?0x0f1319:0x445566}),den?1:0,46,1),dark=plated(new T.MeshPhongMaterial({color:den?0x15171c:0x33455e,flatShading:true}),den?1:0,36,.7),acc=new T.MeshBasicMaterial({color:team}),pan=new T.MeshPhongMaterial({color:0x1b3f8a,flatShading:true,shininess:90,specular:0x88aaff});
+ const hull=plated(new T.MeshPhongMaterial({color:den?0x343a45:0x97a9c4,flatShading:true,shininess:35,specular:den?0x0f1319:0x445566}),den?1:0,46,1),dark=plated(new T.MeshPhongMaterial({color:den?0x15171c:0x33455e,flatShading:true}),den?1:0,36,.7),acc=new T.MeshBasicMaterial({color:team}),pan=new T.MeshPhongMaterial({map:cellTex(),shininess:90,specular:0x5f7fc0});
  const A=(geo,mat,x,y,z)=>{const m=new T.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);g.add(m);return m};
  A(new T.CylinderGeometry(14,14,70,10),hull);A(new T.ConeGeometry(14,18,10),dark,0,44,0);A(new T.ConeGeometry(14,18,10),dark,0,-44,0).rotation.x=Math.PI;
  A(new T.CylinderGeometry(20,20,8,12),dark,0,12,0);A(new T.CylinderGeometry(20.4,20.4,1.2,12),acc,0,12,0);A(new T.CylinderGeometry(18,18,6,12),dark,0,-14,0);
@@ -2722,7 +2738,7 @@ function ringOf(ships,r){const L=ships.map(shipLen),W=Math.max(...L)*.45,sum=L.r
 function loose(P){for(let n=0;n<60;n++)for(let i=0;i<P.length;i++)for(let j=0;j<i;j++){const a=P[i],b=P[j],need=(a.l+b.l)*.5+16;let dx=a.x-b.x,dz=a.z-b.z,d=Math.hypot(dx,dz);if(d>=need)continue;if(d<1){dx=0;dz=d=1}const k=(need-d)/d/2;a.x+=dx*k;a.z+=dz*k;b.x-=dx*k;b.z-=dz*k}
  const mid=k=>(Math.min(...P.map(p=>p[k]))+Math.max(...P.map(p=>p[k])))/2,mx=mid('x'),mz=mid('z');for(const p of P){p.x-=mx;p.z-=mz}return Math.max(...P.map(p=>Math.hypot(p.x,p.z)+p.l/2))}
 function lvSync(){if(!LV||MC.view!='sys')return;const s=cur(),T=THREE,{spr}=gfx(),esc=G.missions.some(m=>m.type=='escort');
- const F=atF(),bp=bodyAt();$('#lvl').textContent=`${bName(s,G.pos)} · ${baseAt(s,G.pos)?STL[s.bs.t].n:F&&s.type!='void'?TY[s.type].n:PT[bp.t].n}`;
+ const F=atF(),bp=bodyAt();$('#lvl').textContent=`${bName(s,G.pos)} · ${baseAt(s,G.pos)?STL[s.bs.t].n:F&&s.type=='base'?portN(s):F&&s.type!='void'?TY[s.type].n:PT[bp.t].n}`;
  const sig=[s.id,G.pos,bp.done,s.done,G.won,bSig(s),G.form,esc,!!G.seed,G.fleet.map(f=>f.id+(f.fit||[]).join()).join()].join('|');if(sig==LV.sig)return;LV.sig=sig;
  try{dressSky(LV.bd)}catch(e){}const root=LV.root;while(root.children.length)root.remove(root.children[0]);LV.spin=[];LV.bob=[];
  const ships=G.fleet.slice();if(esc)ships.push({id:'frt',cls:'frt',name:'Freighter',hp:null});if(G.seed)ships.push(seedShip());
@@ -2736,7 +2752,7 @@ function lvSync(){if(!LV||MC.view!='sys')return;const s=cur(),T=THREE,{spr}=gfx(
  const rock=new T.MeshPhongMaterial({color:0x6b7686,flatShading:true,shininess:8});
  {const st=stationAt(s,G.pos);if(st){const k=ring?0:clr(330,-250,175);put(st,330*k,ring?0:10,-250*k,1.1,.04)}}
  if(!F){if(bp.t=='belt'||bp.poi=='ore')rocks(bp.t=='belt'?80:18,rock);if(bp.poi=='colony'){if(!baseAt(s,G.pos))put(station(false),0,0,0,1,.05)}else if(bp.poi=='ruins'||(bp.poi=='signal'&&bp.v)){const d=model('car',1),dm=new T.MeshPhongMaterial({color:0x2a313c,flatShading:true});d.traverse(o=>{if(o.isMesh)o.material=dm;else if(o.isSprite||o.isPoints||o.isLineSegments)o.visible=false});d.rotation.set(.5,1.1,.35);{const k=clr(300,-220,150);put(d,300*k,10,-220*k,1.2,.02)}}}
- else if(s.type=='base')put(station(false),0,0,0,1.3,.05);
+ else if(s.type=='base')put(starbase(s),0,0,0,1.3,.05);
  else if(s.type=='den'){rocks(s.done?40:16,rock)}
  else if(s.type=='lair'){put(station(true),640,-40,-420,2.2,.03);if(!G.won){const d=model('drd',1);d.rotation.y=2.6;const k=clr(420,-230,200);put(d,420*k,30,-230*k,1.25)}else rocks(40,rock)}
  else if(s.type=='belt')rocks(90,rock);

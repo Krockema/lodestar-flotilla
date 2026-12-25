@@ -58,6 +58,7 @@ connection. Progress is saved in the browser.
 - `ships/foundry/`: the Foundry fleet (prefix `f_`), generated with Python and numpy:
   `python3 ships/foundry/fleet.py models`
 - `ships/stations.py`: the stations in the Crown style (prefix `s_`), one file per part: `python3 ships/stations.py models`
+- `ships/starbases.py`: the starbases you dock at, two for each side and a free port: `python3 ships/starbases.py models`
 - `ships/raiders.py`: the Raider fleet, night hunters (prefix `r_`): `python3 ships/raiders.py models`
 - `ships/`: Sculta sources for those models. Prefix `p_` Concord, `r_` Raiders,
   `i_` Iskari, `f_` Foundry
@@ -84,6 +85,7 @@ With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
     node tests/bases.js        # claim, defend, lose and retake bases (add `phone` for a small screen)
     node tests/captains-ui.js  # rescue, assign, fight with and lose captains (add `phone`)
     node tests/captains.js all 0 # what each captain is worth on each ship, on autopilot
+    node tests/starbases.js    # who has which starbase, and a picture of each (add `phone` for a small screen)
     node tests/rest.js         # the resting fleet: no ship touches another or the station (add `phone`)
     node tests/controls.js     # battle controls: always in reach, sound panel, order circle (add `phone 390 844`)
     node tests/tutorial.js     # plays the tutorial on a desktop and a phone screen, and skips it
