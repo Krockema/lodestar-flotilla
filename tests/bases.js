@@ -8,7 +8,7 @@ await p.goto('http://localhost:8765/index.html');await p.waitForTimeout(1500);
 let bad=0;const ok=(t,v)=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',t)},ev=(f,a)=>p.evaluate(f,a),shot=async(n,ms)=>{await ev(ms=>__adv(ms||200),ms);await p.screenshot({path:N+n+'.png'})},click=async s=>{const e=p.locator(s).first();await e.scrollIntoViewIfNeeded();await e.click();await ev(()=>__adv(60))},text=()=>ev(()=>$('#modal').hidden?'':$('#sheet').innerText.replace(/\s+/g,' '));
 const win=()=>ev(()=>{BT.phase='fight';for(const u of BT.B.u)if(u.side&&u.cls!='stm'&&u.cls!='stg'){u.alive=false;if(u.st)partDown(BT.B,u)}BT.B.over='win';finishBattle();BT.done=true});
 await click(`[data-a=side][data-v="${FA}"]`);
-await ev(()=>{G.res.cmd=4;G.res.hullD=G.res.hullK=1;G.ppl=17;G.day=30;G.cr=3000;G.data=40;G.fleet=(G.fa?['cmd','dst','frg','sci']:['lod','drv','brk','lmp']).map(c=>newShip(c,G.fa));
+await ev(()=>{BAL.cap.max=0;/* freed captains have their own test */G.res.cmd=4;G.res.hullD=G.res.hullK=1;G.ppl=17;G.day=30;G.cr=3000;G.data=40;G.fleet=(G.fa?['cmd','dst','frg','sci']:['lod','drv','brk','lmp']).map(c=>newShip(c,G.fa));
  /* one den, one belt, one anomaly and one colony within reach */
  const L=G.sys.filter(s=>s.type!='base'&&s.type!='lair'&&!s.cradle&&s.depth>0).sort((a,b)=>a.depth-b.depth);L[0].type='den';L[0].done=false;L[0].name='Testden';window.D=L[0];for(const s of G.sys){s.known=true}
  window.A=L[1];A.type='anomaly';A.done=true;window.go=(s,i)=>{G.prev=G.cur;G.cur=G.sel=s.id;s.visited=true;G.pos=i==null?s.fb:i;s.pl[G.pos].v=1;G.arrD=G.day;closeSheet();renderAll()};go(D)});
