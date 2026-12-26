@@ -1,4 +1,4 @@
-/* Battle controls: range, reactor, movement and manoeuvres are always in sight, the sound panel opens at the top, the order circle folds away, and a phone has its three buttons.
+/* Battle controls: range, reactor, movement and manoeuvres are always in sight, the sound panel opens at the top, the order circle folds away, focus fire works, and a phone has its three buttons.
    node tests/controls.js [desktop|phone] [width] [height]   needs npm start in a second terminal. Pictures go to tests/shots/. */
 const {chromium}=require('playwright'),fs=require('fs');const [,,DEV='desktop',W=1360,H=860]=process.argv,PH=DEV=='phone',N=`tests/shots/controls-${PH?'phone':W}-`;
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await(await b.newContext({viewport:PH?{width:390,height:844}:{width:+W,height:+H},deviceScaleFactor:+process.env.DPR||1,hasTouch:PH})).newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message+(e.stack||'').split('\n')[1]));
@@ -14,6 +14,11 @@ await ev(()=>{TUT=null;G.tut='';G.day=30;G.ppl=30;G.prev=0;G.fleet=['lod','drv',
 ok('range and reactor before the fight',await n(PH?'.chips .btn':'.cb [data-a=rng],.cb [data-a=pwr]')==(PH?2:7));ok('all in reach before the fight',!(await seen('#btCtl .chips button,#btCtl .cb button')).length);await shot('deploy');
 await tap('[data-a=fight]');await ev(()=>{__adv(6000,100);BT.paused=true;renderBtCtl()});
 const Q='#btCtl button,#btR button';let s=await seen(Q);ok('every control in reach during the fight',!s.length,s);await shot('all');
+{ /* focus fire: one press, the next target by itself, a ship's own target stays, tap to switch, press to stop */
+ await tap('#mnfocus');ok('focus fire puts every gun on one ship',await ev(()=>BT.focus>0&&mineAll().every(u=>u.foc==BT.focus)&&document.querySelector('#mnfocus').classList.contains('on')));await shot('focus');
+ ok('the next target follows by itself',await ev(()=>{const a=BT.focus;BT.B.u[a-1].alive=false;__adv(100,50);return BT.focus>0&&BT.focus!=a&&mineAll().every(u=>u.foc==BT.focus)}));
+ ok('a ship keeps its own target and its manoeuvre',await ev(()=>{const u=mineAll()[0],f=BT.B.u.find(f=>f.alive&&f.side&&f.cls!='ftr'&&f.id!=BT.focus);u.foc=f.id;setMan(BT.B,mineAll()[1],'behind',BT.focus);__adv(100,50);return u.foc==f.id&&mineAll()[1].man.k=='behind'}));
+ await tap('#mnfocus');ok('a second press stops it',await ev(()=>!BT.focus&&mineAll().filter(u=>u.foc).length==1&&!document.querySelector('#mnfocus').classList.contains('on')));await ev(()=>{ACT.go();renderBtCtl()})}
 if(PH){ok('three order buttons',await n('.chips .btn')==3);await tap('.chips [data-v=pwr]');s=await seen('.orders.pop button');ok('choices open below',await n('.orders.pop [data-a=pwr]')==4&&!s.length,s);await shot('open');await tap('.orders.pop [data-v=wpn]');ok('choosing sets it and closes',await ev(()=>members().every(u=>u.pwr=='wpn')&&!document.querySelector('.orders.pop')&&/Guns/.test(document.querySelector('.chips [data-v=pwr]').innerText)));
  await tap('.chips [data-v=mov]');await tap('#mvhold');ok('hold shows on the button',/Hold/.test(await ev(()=>document.querySelector('#mvNow').innerText)));
  await tap('.chips [data-v=mov]');await tap('#mvfree');ok('place shows the height buttons',await n('.orders.pop [data-a=alt]')==2);await tap('.chips [data-v=mov]').catch(()=>{});await tap('[data-a=more]');ok('speed, camera and sound behind the menu',await n('.mor .vol')==1&&await n('.mor [data-a=chase]')==1&&await n('.mor [data-a=rng]')==0);await shot('more')}

@@ -1,0 +1,14 @@
+/* What are the general's three orders worth? The same enemy fleets, as the game would send them, meet your fleet with no general and with each order.
+   node tests/orders.js [race 0|2|3 or all]
+   SECS=55 run time, SEED=n another set, K=1.05 enemy strength, GEN='{"best":1}' tries other numbers of BAL.gen, JSON=1 raw counts to add up over several runs, ROOT=folder of another version.
+   The autopilot only flies manoeuvres when the order (or an Ace) calls for them. "flying" is no general but with manoeuvres, so flying against man shows what the order itself adds.
+   margin: ships left, yours minus theirs, -100 to 100. used: breaches or overloads per fight. flag: how often the command ship was lost. */
+const fs=require('fs'),path=require('path'),E=process.env,[,,RA='all']=process.argv;const h=fs.readFileSync(path.join(E.ROOT||path.join(__dirname,'..'),'index.html'),'utf8'),sim=h.split('//#SIM')[1].split('//#ENDSIM')[0];
+new Function('RA','E',`let sd=${(+E.SEED||1)*7919};Math.random=()=>{sd|=0;sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};`+sim+`;Object.assign(BAL.gen,JSON.parse(E.GEN||'{}'));
+const FL={0:['lmp','drv','brk','lng','lod'],2:['sci','frg','frg','dst','cmd'],3:['frg','frg','sci','dst','cmd']},WAYS=['none','flying','atk','def','man'],A={},T0=Date.now(),races=RA=='all'?[0,2,3]:[+RA],SECS=+E.SECS||55;
+const mk=(fa,k)=>FL[fa].map((c,i)=>({id:'p'+i,cls:c,fa,name:c,hp:null,fit:null,up:{w:1,a:1,s:1,e:1},xp:0,gen:i==4&&GEN_(k)}));function GEN_(k){return k=='none'||k=='flying'?null:k}
+const left=(B,s)=>{let a=0,b=0;for(const u of B.u)if(u.side==s&&u.cls!='ftr'){const m=CL[u.cls].mass;b+=m;if(u.alive)a+=m*(.3+.7*u.hp/u.maxHp)}return a/b};
+const go=(m,foes,k)=>{const B=mkBattle(m,foes,'line','line',null);B.auto=k=='flying'?2:1;while(!B.over&&B.t<300)step(B,.08);return{w:B.over=='win'?1:0,m:left(B,0)-left(B,1),l:B.u.filter(u=>!u.side&&!u.alive&&u.cls!='ftr').length,x:B.u.filter(u=>u.brd||u.ovl).length,f:B.u.some(u=>u.sid=='p4'&&!u.alive)?1:0,t:B.t}};
+for(let i=0;Date.now()-T0<SECS*1e3;i++){const fa=races[i%races.length],s=[0,1,2,3].filter(s=>s!=fa)[Math.floor(i/races.length)%3],foes=genEnemy(power(mk(fa,'none'))*(+E.K||1.04),5,false,s,0,fa);
+ for(const k of WAYS){const r=go(mk(fa,k),foes,k),o=A[k+fa]=A[k+fa]||{k,fa,n:0,w:0,m:0,q:0,l:0,x:0,f:0,t:0};o.n++;o.q+=r.m*r.m;for(const j of ['w','m','l','x','f','t'])o[j]+=r[j]}}
+if(E.JSON)console.log(JSON.stringify(Object.values(A)));else for(const fa of races){console.log(FAC[fa].n+(GENF[fa]?', strongest order '+GENF[fa]:''));for(const k of WAYS){const o=A[k+fa];console.log('  '+k.padEnd(7)+' win '+Math.round(100*o.w/o.n)+'%  margin '+Math.round(100*o.m/o.n)+' (+-'+Math.round(100*Math.sqrt((o.q/o.n-(o.m/o.n)**2)/o.n))+')  lost '+(o.l/o.n).toFixed(2)+'  used '+(o.x/o.n).toFixed(1)+'  flag '+Math.round(100*o.f/o.n)+'%  '+Math.round(o.t/o.n)+' s  n '+o.n)}}`)(RA,E);
