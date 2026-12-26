@@ -24,6 +24,33 @@ Stations are real targets in battle: a core, a shield generator and modules that
 be shot off. Their layout is the table `STL`, their numbers are `BAL.base`, and
 `crownPart()` draws the parts from `models/s_*.json`; `stationPart()` shows simple shapes until those files are loaded.
 
+## Captains
+
+Three captains at most, one per ship, moved between ships at any dock. They are never
+bought: raider dens hold one prisoner, some outposts and raider stations do too, and a
+starbase offers a rescue contract now and then. If their ship is lost they are wounded
+for some days, not dead.
+
+| Captain | Gives | Costs |
+|---|---|---|
+| Ace | Fly-by and engine burn recharge faster | Weaker shield |
+| Gunner | Aims at guns, shields or engines | Steady course first, easier to hit while aiming |
+| Engineer | Mends one broken system at a time in a few seconds | The reactor stays on Even |
+| Raider | The special works twice | Each use tears off hull |
+| Warden | Enemies shoot at this ship, not at its neighbours | Slower |
+
+A general comes aboard with the command ship (Lodestar or Command Cruiser), takes no
+captain's place, and gives the whole fleet one order per battle, chosen before it starts:
+
+- Attack, "Breach": when an enemy shield breaks, the fleet does 30% more damage to that ship for 6 seconds, once per enemy. Your own shields recharge at half speed.
+- Defence, "Reactor overload": once per ship, a deadly hit or a fast loss of hull does not kill, and half the shield jumps back. That ship cannot fire for 5 seconds and its shield never recharges again.
+- Manoeuvre: engine burn and fly-by are ready again twice as fast.
+
+Each side's general is better at one of them. The order ends when the command ship is lost.
+Numbers are `BAL.gen`, `s.gen` on the command ship is the order.
+
+Captains' numbers are `BAL.cap`, texts and suitable ships are `CPT`, `s.cpt` on a ship is its captain.
+
 ## Run it
 
 The game needs a web server, because it loads the ship models as files:
@@ -66,12 +93,16 @@ With [Sculta](https://github.com/wrong-nebula/sculta) installed in some folder:
     npm test         # plays all three endings
     npm run test:bot # random clicking
     node tests/bases.js        # claim, defend, lose and retake bases (add `phone` for a small screen)
+    node tests/captains-ui.js  # rescue, assign, fight with and lose captains (add `phone`)
+    node tests/captains.js all 0 # what each captain is worth on each ship, on autopilot
     node tests/starbases.js    # who has which starbase, and a picture of each (add `phone` for a small screen)
+    node tests/orders.js all   # sample battles: the general's three orders against each other and none
     node tests/rest.js         # the resting fleet: no ship touches another or the station (add `phone`)
     node tests/controls.js     # battle controls: always in reach, sound panel, order circle (add `phone 390 844`)
     node tests/tutorial.js     # plays the tutorial on a desktop and a phone screen, and skips it
     node tests/settings.js     # range and reactor settings stay with their ship
     node tests/balance.js      # win rate, losses, length and enemies per campaign stage
+    node tests/manoeuvres.js   # do Get behind and Fly-by pay, against no orders at all?
     node tests/upgrades.js 2   # is every ship upgrade worth the same? (2 = levels)
     node tests/campaign.js 0 3 # whole campaigns with a simple bot (0 Concord, 2 Iskari, 3 Foundry). Ends with a money book: income, spending and what held the next ship back
     node tests/forecast.js     # is the win forecast honest?
