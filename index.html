@@ -337,7 +337,7 @@ const BAL={
  base:{share:{den:.45,outpost:.45},worth:{den:1.3,outpost:1.45},
   loot:{data:2,crew:2},    /* for the first time you clear a raider station: extra research data, and freed prisoners who join you if there is room */
   gift:1,mend:1,           /* a new base, once per place: modules built for free, and the whole fleet repaired */
-  find:10,                 /* days until the laboratories of your bases find 1 research data. More of them do not find more */
+  study:1,                 /* research data your laboratory finds in the wrecks of each battle won. Never for days that pass, nor for defending a base or fights that found you waiting, so nobody can farm it */
   cut:.08,                 /* the last enemy is this much weaker for every working base: you hold its supply lines */
   max:3,claim:[1,2,3],     /* bases at once, and research data for the first, second and third */
   slots:2,labSlots:3,labOff:.75, /* module slots, slots of a research base, what research costs there */
@@ -366,7 +366,7 @@ const STL={
  den:{n:'Raider den',m:'den',blind:[180,40],gen:[-103.4,-74.2,0,166],mod:[[37,-138.1,0,75],[37,138.1,0,-75],[143,0,0,0]],ring:[96,16,40,30]},
  post:{n:'Raider outpost',m:'out',blind:[180,50],gen:[-60.1,-65.5,0,166],mod:[[109,0,0,0]],ring:[62,11,58,24]}};
 /* What a base can be fitted with. c: research data. */
-const BMOD={yard:{n:'Shipyard',i:'dock',c:2,d:'Buy and refit whole ships here.'},lab:{n:'Laboratory',i:'lab',c:2,d:`Research here, including the advanced steps no starbase offers. Finds 1 data every ${BAL.base.find} days, however many you have.`},guns:{n:'Gun deck',i:'hcn',c:2,d:'The station is a third stronger in battle.'},depot:{n:'Fuel depot',i:'fuel',c:1,d:'Fuel for 1 credit instead of 3.'},patrol:{n:'Patrol hangar',i:'ftr',c:2,d:'Half as many ambushes within two jumps. Sends out fighters when the base is attacked.'}};
+const BMOD={yard:{n:'Shipyard',i:'dock',c:2,d:'Buy and refit whole ships here.'},lab:{n:'Laboratory',i:'lab',c:2,d:`Research here, including the advanced steps no starbase offers. Finds ${BAL.base.study} data in the wrecks of every battle you win on your travels, however many you have. Not for waiting or defending a base.`},guns:{n:'Gun deck',i:'hcn',c:2,d:'The station is a third stronger in battle.'},depot:{n:'Fuel depot',i:'fuel',c:1,d:'Fuel for 1 credit instead of 3.'},patrol:{n:'Patrol hangar',i:'ftr',c:2,d:'Half as many ambushes within two jumps. Sends out fighters when the base is attacked.'}};
 /* The parts of a station with a given strength (in power() units). mods: module keys by slot, null = empty slot. arms: an enemy station only mounts guns of this kind (see armsOf), without it the standard guns. */
 function mkStation(type,fa,str,mods,name,arms){const L=STL[type],gun=cls=>arms?stockOf(cls,fa).map(m=>rearm(m,arms)):stockOf(cls,fa),k=str/power([{cls:'stc',fa,fit:gun('stc')}]),o=(cls,x)=>({cls,fa,st:type,k,hp:null,fit:gun(cls),up:{w:0,a:0,s:0,e:0},xp:0,sp:0,...x});
  return[o('stc',{id:'stc',name:name||L.n}),o('stg',{id:'stg',name:'Shield generator'})].concat(mods.map((m,i)=>m&&o('stm',{id:'stm'+i,mod:m,slot:i,name:BMOD[m].n})).filter(Boolean))}
@@ -975,9 +975,9 @@ function goalHtml(){const bar=(v,m,c)=>`<span class="gbar"><u class="${c||''}" s
  const a=alarm(),n=G.asm||0;return hd('Convergence')+`<p class="dim">Assimilate ${ASM} crew, then break the coalition's last fleet.</p>${bar(n,ASM)}<p class="dim">${Math.min(n,ASM)} of ${ASM} assimilated in total</p>${cutTxt()}${bar(a,100,'red')}<p class="${a>=100?'red':'dim'}">${a>=100?'The Concord and the Iskari are united and hunting you. Beat one of their fleets to scatter them for a while.':`Coalition ${a}%. Rises with time and with every Concord or Iskari crew you take. Raiders do not count.`}</p>${n>=ASM?`<div class="row acts">${ib('converge',null,'atk','Converge','The final battle: the whole coalition at once',{c:'dng'})}</div>`:''}`}
 /* Days per new crew: the Iskari always grow, faster when few are left; the Foundry recasts lost crew only up to BAL.regrowTo of its quarters. A colony base makes the Iskari faster and lets the Foundry fill its quarters. 0: none. */
 const growDays=()=>{if(!G.fa||G.ppl>=cap())return 0;if(G.ppl<Math.ceil(cap()*BAL.regrowTo))return BAL.regrow;const col=bases().some(s=>s.bs.t=='col'&&lit(s));return G.fa==2?col?BAL.base.grow:GROW:col?GROW:0};
-function tickCrew(){tickSeed();tickBest();if(G.cday==null||!growDays())G.cday=G.day;let a=0;for(let k;(k=growDays())&&G.day-G.cday>=k;a++){G.cday+=k;G.ppl++}if(a)log(`<span class="mint">+${a} crew</span> ${G.fa==3?'recast from spare cores.':'grown to age.'}`);find()}
-/* The laboratories of your bases find research data over time. */
-function find(){const n=BAL.base.find;if(!n||!bases().some(b=>modOn(b,'lab'))||G.end){G.lday=G.day;return}if(G.lday==null)G.lday=G.day;const a=Math.floor((G.day-G.lday)/n);if(a<1)return;G.lday+=a*n;G.data+=a;log(`<span class="mint">+${a} data</span> from your laboratory.`)}
+function tickCrew(){tickSeed();tickBest();if(G.cday==null||!growDays())G.cday=G.day;let a=0;for(let k;(k=growDays())&&G.day-G.cday>=k;a++){G.cday+=k;G.ppl++}if(a)log(`<span class="mint">+${a} crew</span> ${G.fa==3?'recast from spare cores.':'grown to age.'}`)}
+/* What the laboratories of your bases find in the wrecks of a battle won. ctx.rest: the enemy found the fleet waiting. */
+const wreckData=ctx=>!ctx.rest&&!ctx.noPay&&bases().some(b=>modOn(b,'lab'))?BAL.base.study:0;
 /* How strong the last enemy still is, with your bases on its supply lines. */
 const supply=()=>1-BAL.base.cut*bases().filter(lit).length;
 function recruits(b){if(b.rec==null||G.day-b.rday>10){b.rec=RI(4,7);b.rday=G.day}return b.rec}
@@ -1161,10 +1161,10 @@ function finish(m,L){const pay=Math.round(m.pay*(has('cmd')?1.15:1));G.cr+=pay;G
 function arrive(){const s=cur(),first=!s.visited;s.visited=true;s.known=true;G.pos=s.fb;s.pl[G.pos].v=1;G.arrD=G.day;reveal(s);lateMissions();
  let enc;if(s.fore){enc=s.fore.enemy?s.fore:null;s.fore=null}else enc=rollEncounter(s,first);
  if(enc)contact(enc.enemy,enc.why,()=>afterArrive(s,first));else afterArrive(s,first)}
-function contact(enemy,why,onWin){const p=evadeP(enemy);
+function contact(enemy,why,onWin,rest){const p=evadeP(enemy);
  dialog('Contact',`<p>${why}</p>${ships(enemy)} ${riskTag(enemy)}${vs(enemy)}${evadeTxt(enemy)}`,
- [{t:`Evade (${Math.round(p*100)}%)`,fn:()=>{if(Math.random()<p){log('Slipped past them.');onWin()}else{log('Evasion failed. They caught us.');startBattle(enemy,{title:'Ambush at '+cur().name,onWin})}}},
-  {t:'Fight',p:1,fn:()=>startBattle(enemy,{title:'Ambush at '+cur().name,onWin})}])}
+ [{t:`Evade (${Math.round(p*100)}%)`,fn:()=>{if(Math.random()<p){log('Slipped past them.');onWin()}else{log('Evasion failed. They caught us.');startBattle(enemy,{title:'Ambush at '+cur().name,onWin,rest})}}},
+  {t:'Fight',p:1,fn:()=>startBattle(enemy,{title:'Ambush at '+cur().name,onWin,rest})}])}
 function afterArrive(s,first){const L=[],btns=[];
  if(ROUTE.length&&!first&&!G.missions.some(m=>m.to==s.id)){BUSY=true;drawMap();setTimeout(()=>{BUSY=false;legGo()},160);return}
  if(ROUTE.length)log(`Stopped at ${s.name}: ${first?'new system':'contract here'}.`);stopRoute();doMissions(L,btns);
@@ -2183,7 +2183,7 @@ function finishBattle(){if(BT.ctx.drill)return drillEnd();SND.hush();SND.play(BT
   if(G.seed){const u=B.u.find(u=>u.sid=='sed');if(u&&u.alive)G.seed.hp=Math.max(1,Math.round(u.hp));else{seedLost();L.push('<span class="red">The seed ship is dead.</span> Another will ripen at Anchorage in twenty days.')}}}
  if(ctx.tally)ctx.tally(B,L,res);
  if(res=='win'&&ctx.noPay){head='The base holds';if(G.fa!=3)L.unshift('Surviving crews gain experience.');next=ctx.onWin}
- else if(res=='win'){const mass=BT.enemy.reduce((a,e)=>a+CL[e.cls].mass,0),c=Math.round(mass*R(...BAL.salvage)),d=(has('sci')?1:0)+(cur().depth>=3?1:0);G.cr+=c;G.data+=d;head='Hostiles destroyed';L.unshift(`Salvage: <span class="amb">+${c} cr</span>${d?`, <span class="mint">+${d} data</span>`:''}.${G.fa==3?'':' Surviving crews gain experience.'}`);log(`Won an engagement at ${cur().name}.`+(lost.length?` Lost ${lost.length}.`:''));next=ctx.onWin}
+ else if(res=='win'){const mass=BT.enemy.reduce((a,e)=>a+CL[e.cls].mass,0),c=Math.round(mass*R(...BAL.salvage)),w=wreckData(ctx),d=(has('sci')?1:0)+(cur().depth>=3?1:0)+w;G.cr+=c;G.data+=d;head='Hostiles destroyed';L.unshift(`Salvage: <span class="amb">+${c} cr</span>${d?`, <span class="mint">+${d} data</span>${w?`, ${w} of it from your laboratory`:''}`:''}.${G.fa==3?'':' Surviving crews gain experience.'}`);log(`Won an engagement at ${cur().name}.`+(lost.length?` Lost ${lost.length}.`:''));next=ctx.onWin}
  else if(res=='retreat'){head='Fleet withdrew';const back=sys(G.prev==null?0:G.prev);L.unshift(`The flotilla jumps back to ${back.name}.`);log(`Retreated from ${cur().name}.`);next=()=>{const a=G.cur;G.cur=G.prev==null?0:G.prev;G.pos=cur().fb;G.prev=a;G.sel=G.cur;G.day+=1;G.arrD=G.day;renderAll()}}
  else{head='Flotilla lost';G.wreck=pick(BT.gone||[null]);next=rescue}
  if(tow.length)L.push(`<span class="amb">Wrecked but towed home:</span> ${tow.join(', ')}. Crew alive, hull in pieces: repair before you fly on.`);
@@ -2538,7 +2538,7 @@ const ACT={
  mapz(v){if(MC.view=='orr'&&LV){if(v=='0'){LV.oseen=null;LV.oel=.62;LV.oaz=.4}else LV.od=clamp(LV.od/+v,150,1500);return}if(MC.view=='sys'&&LV){if(v=='0'){LV.az=-.75;LV.el=.28;LV.dist=LV.d0||520}else LV.dist=clamp(LV.dist/+v,LV.dmin||160,1150);return}if(v=='0')mapHome();else mapZoom(+v)},
  view(v){if(!BUSY&&v)setView(v)},
  scanj(){const s=sys(G.sel);if(!has('sci')||!cur().links.includes(s.id))return;const e=rollEncounter(s,!s.visited);s.fore={day:G.day,enemy:e?e.enemy:null,why:e?e.why:''};if(!s.done&&!s.den){if(s.type=='den')s.den=foesAt('den',s);if(s.type=='lair'&&!G.won)s.den=foesAt('lair',s)}log(`Scanned the jump to ${s.name}: ${e?e.enemy.length+' hostiles waiting':'clear'}.`)},
- wait(){const s=cur();G.day+=1;G.fleet.forEach(f=>{const m=stats(f).maxHp;f.hp=Math.min(m,f.hp+Math.ceil(m*.05))});log('Held position for a day. Crews patched what they could.');if(s.type!='base'&&!ownBase()&&G.day>3&&Math.random()<(.1+.02*s.depth)*preyK()*watchK(s))contact(foesAt('wait',s),FAC[owner(s)].pl+' found the fleet at rest.',()=>renderAll())},
+ wait(){const s=cur();G.day+=1;G.fleet.forEach(f=>{const m=stats(f).maxHp;f.hp=Math.min(m,f.hp+Math.ceil(m*.05))});log('Held position for a day. Crews patched what they could.');if(s.type!='base'&&!ownBase()&&G.day>3&&Math.random()<(.1+.02*s.depth)*preyK()*watchK(s))contact(foesAt('wait',s),FAC[owner(s)].pl+' found the fleet at rest.',()=>renderAll(),true)},
  fight(){if(BT){BT.phase='fight';BT.B.drill=BT.ctx.drill;if(BT.fcStop)BT.fcStop();renderBtCtl()}},
  zoom(v){if(R3){camZoom(+v);if(BT.done)drawBattle()}},
  fs(){const b=$('#fsBtn');if(document.fullscreenElement){document.exitFullscreen();return}const m=$('#modal');try{const q=m.requestFullscreen?m.requestFullscreen():Promise.reject();q.catch(()=>{if(b){b.title='Fullscreen is blocked here';b.disabled=true}})}catch(e){if(b){b.title='Fullscreen is blocked here';b.disabled=true}}},
